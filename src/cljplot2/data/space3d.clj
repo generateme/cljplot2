@@ -22,7 +22,7 @@
   defaults applied) and [[frame-overrides]] (the frame options a chart sets explicitly) - live here too, as do the
   shading options [[shading-options]] of the shaded charts.
 
-  Functions: frame - [[frame-options]], [[frame-settings]], [[frame-overrides]], [[box-aspect]], [[axis-index]]; domains - [[data-domain]], [[nice-domain]], [[reverse-domains]], [[in-domain?]]; projection - [[normalizer]], [[view-matrix]], [[rotation]], [[perspective]], [[box-distance]], [[distance-problem]], [[check-distance!]], [[turning-extent]], [[turning-fit]], [[projector]]; box geometry - [[corners]], [[corner-point]], [[faces]], [[edges]], [[face-orientation]], [[far-side]], [[visible-edges]], [[hidden-edges]], [[axis-edges]]; shading - [[shading-options]], [[shader]]."
+  Functions: frame - [[frame-options]], [[frame-settings]], [[frame-overrides]], [[box-aspect]], [[axis-index]]; domains - [[axis-domain-schema]], [[data-domain]], [[nice-domain]], [[axis-domain]], [[reverse-domains]], [[in-domain?]]; projection - [[normalizer]], [[view-matrix]], [[rotation]], [[perspective]], [[box-distance]], [[distance-problem]], [[check-distance!]], [[turning-extent]], [[turning-fit]], [[projector]]; box geometry - [[corners]], [[corner-point]], [[faces]], [[edges]], [[face-orientation]], [[far-side]], [[visible-edges]], [[hidden-edges]], [[axis-edges]]; shading - [[shading-options]], [[shader]]."
   (:require [clojure2d.color :as c]
             [fastmath.core :as m]
             [fastmath.matrix :as mat]
@@ -54,14 +54,25 @@
   "`:aspect [ax ay az]` - positive box proportions."
   [:tuple schema/pos schema/pos schema/pos])
 
+(defn- axis-domain?
+  "Tests whether a value is a 3D axis domain: `[a b]` of two different finite numbers, or with `nil` at one end or both."
+  [v]
+  (and (vector? v) (m/== 2 (count v)) (every? #(or (nil? %) (schema/finite? %)) v)
+       (or (some nil? v) (not (m/== (double (v 0)) (double (v 1)))))))
+
+(def axis-domain-schema
+  "Schema of a 3D axis domain `[a b]`: two different finite numbers (`a` above `b` reverses the axis), or `nil` at an end - the data give it."
+  (schema/named-type ::axis-domain axis-domain? "should be [a b], two different finite numbers, or nil at an end"
+                     {:cljplot2/type-name "3D domain"
+                      :cljplot2/type-meaning "Two different finite numbers `[a b]`, the axis running from `a` to `b`, e.g. `[0 10]` (`[10 0]` reverses it). A `nil` end takes that end from the data, e.g. `[nil 5]`, and such an axis runs low to high unless `:reverse` turns it; `[nil nil]` is no domain."}))
+
 (def ^:private domains-schema
   "`:domain {:x [a b] :y [a b] :z [a b]}` - explicit data domains (each optional; `a > b` reverses the axis, e.g. depth
-  growing downward)."
+  growing downward; `nil` at an end - the data's end)."
   (into [:map {:closed true}]
-        (map #(schema/optional % {:description (str "The " (name %) " domain `[a b]`; a above b reverses the axis.")
+        (map #(schema/optional % {:description (str "The " (name %) " domain `[a b]`; `a` above `b` reverses the axis. A `nil` end takes that end from the data.")
                                   :cljplot2/default-doc "The data's range, rounded to nice values." :cljplot2/example [5 -5]}
-                               (schema/with-rules [:tuple schema/finite schema/finite]
-                                 [(fn [[^double a ^double b]] (when (m/== a b) "domain should be two different numbers"))])))
+                               axis-domain-schema))
         [:x :y :z]))
 
 (def frame-options
@@ -196,12 +207,41 @@
 
   Parameters:
 
-  - `domain` (`[a b]` or `nil`): the domain, either direction; `nil` - none.
+  - `domain` (`[a b]` or `nil`): the domain, either direction; a `nil` end is open (a partial domain `[lo nil]` / `[nil hi]` bounds one side, `[nil nil]` none); `nil` - none.
   - `v` (double): the value.
 
-  Returns true when `v` is between `a` and `b` (ends included) or there is no domain, else false."
+  Returns true when `v` is between `a` and `b` (ends included), at or inside a partial domain's given end, or when there is no domain; else false."
   [domain ^double v]
-  (or (nil? domain) (let [[^double a ^double b] domain] (m/<= (m/min a b) v (m/max a b)))))
+  (let [[a b] domain]
+    (cond (and (some? a) (some? b)) (m/<= (m/min (double a) (double b)) v (m/max (double a) (double b)))
+          (some? a) (m/<= (double a) v)
+          (some? b) (m/<= v (double b))
+          :else true)))
+
+(defn axis-domain
+  "Gives the domain of a 3D axis from its explicit domain and its values.
+
+  Parameters:
+
+  - `k` (keyword): the axis, `:x`, `:y` or `:z` (for errors, `{:key :domain :in [:domain k]}`).
+  - `explicit` (`[a b]` or `nil`): the chart's explicit domain of the axis (see [[axis-domain-schema]]).
+  - `vs` (sequence of numbers): the axis's values within `explicit` (see [[in-domain?]]).
+  - `reach` (double): data units the data's ends extend past the values (e.g. half a bar).
+
+  Returns a full explicit domain as given; for a partial one (`[lo nil]` / `[nil hi]`) ascending - the given end exact, the other the values' end (a single value widened, see [[cljplot2.data.rows/widened-range]]) widened by `reach`, the whole made nice ([[nice-domain]]) and the given end put back, so the open end falls on a tick; without one (`nil`, `[nil nil]`) [[data-domain]].
+
+  Throws `ex-info {:key :domain :in [:domain k] :value explicit}` for a partial domain without values (see [[cljplot2.data.rows/completed-domain]])."
+  [k explicit vs ^double reach]
+  (let [given (rows/given-domain explicit)]
+    (cond
+      (nil? given) (data-domain vs reach)
+      (rows/full-domain given) given
+      :else (let [data-range (when (seq vs)
+                               (let [[^double lo ^double hi] (rows/widened-range [(v/mn vs) (v/mx vs)])]
+                                 [(m/- lo reach) (m/+ hi reach)]))
+                  [lo hi] given
+                  [nice-lo nice-hi] (nice-domain (rows/completed-domain {:key :domain :in [:domain k]} given data-range))]
+              (if (some? lo) [lo nice-hi] [nice-lo hi])))))
 
 (defn normalizer
   "Gives the function placing data points in the normalized box.

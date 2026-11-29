@@ -659,14 +659,14 @@
           explicit (:domain period-spec)
           partial? (rows/partial-domain? explicit)
           built (cond
-                  (and partial? (nil? extent)) (rows/completed-domain k explicit nil)
+                  (and partial? (nil? extent)) (rows/completed-domain {:key :domain :in [:scales k :domain]} explicit nil)
                   (or (and (some? explicit) (not partial?)) (nil? extent)) (scale-spec k period-spec)
                   :else (let [[kind domain] (data-domain k period-spec extent)]
                           ;; the kind may come from the data (e.g. a numeric end over categorical data)
                           (when-let [problem (and partial? (partial-domain-problem (assoc period-spec :kind kind)))]
                             (schema/fail! (str "Scale :domain: " problem ".") {:key :domain :in [:scales k :domain] :value explicit}))
                           (scale-spec k (assoc period-spec :kind kind
-                                               :domain (if partial? (rows/completed-domain k explicit domain) domain)))))
+                                               :domain (if partial? (rows/completed-domain {:key :domain :in [:scales k :domain]} explicit domain) domain)))))
           domain-padding (or (:expand period-spec)
                              (when extent (if (= :radial (:kind built)) (assoc (vec padding) 0 0.0) padding)))]
       (cond-> built

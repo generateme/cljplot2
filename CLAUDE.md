@@ -16,7 +16,7 @@ Roadmap/Roadmap - Use Case Notebooks.md`; `04 Reference/` - the reference part o
 review rounds, their specs and implementation notes; `06 Reference Readability/` - option cards, concept headings
 and prose of the reference part; `07 Domains Titles Surface Colour/` - out-of-domain values, titles of every mapped
 dimension, the surface's colour dimension; `08 Recorded Bugs and Text Shapes/` - robustness, domains of multi-row
-marks, text shapes, layout fixes; `09 Field Antialiasing/` - the field's supersampled raster). Read them when a
+marks, text shapes, layout fixes; `09 Field Antialiasing/` - the field's supersampled raster; `10 Partial Domains/` - partial chart ranges). Read them when a
 decision's rationale is unclear.
 
 ## Commands
@@ -157,7 +157,13 @@ accessor's name (`aesthetic/titled-spec`; `:none` - no title). Key glyphs raise 
 line width to the theme's `[:legend :min-key-line-width]` (`theme/key-style`). A scale's `:domain` may leave one end
 `nil` (`[lo nil]`, `[nil hi]`): the data fill it, the fixed end keeps the charts' padding and nice rounding; `[nil
 nil]` is no domain; every reader goes through `data.rows` (`given-domain`, `full-domain`, `completed-domain`); a free
-or sliced facet scale takes no partial domain. A value outside an explicit aesthetic domain goes by the scale's
+or sliced facet scale takes no partial domain. Chart ranges filled from data take a partial end too: the 3D charts'
+`:domain` (`space3d/axis-domain-schema`, `space3d/axis-domain` - the given end exact, the completed domain made nice,
+ascending before `:reverse`; a surface of `:f` needs both ends of `:x` / `:y`, several 3D charts in one plot both ends of
+every axis), `parallel :limits` (`schema/partial-interval`; both completed by `rows/completed-domain` with the option's
+error path) and `image :domain` (`schema/partial-interval`; the extents reach only the given end). Ranges without data to
+fill them take both ends: field / contour sampling, `arrows`, probability, surface `:u` / `:v`, and function `:domain`
+(sampled at compute for the extents). A value outside an explicit aesthetic domain goes by the scale's
 `:out-of-domain` through two gates only - `aesthetic/kept-value?` at compute (is the row kept), `attribute-fn` at
 draw (its attribute) - and `aesthetic/scale-spec` sets `:outside` - which ends the kept data pass (`#{:below
 :above}`, ordinal `#{:levels}`), only under `:as-na` / `:clamp` - for the legends' markers; a binned scale with a

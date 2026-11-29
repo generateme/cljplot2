@@ -421,6 +421,18 @@
                     :charts [(chart/cloud {:domain {:x [4 8] :y [2 4.5] :z [0 7]}})]}
                    {:width 500 :height 400})
 
+;; The panels below draw a peak whole and with `:z [nil 5]`. The second surface loses every quad reaching above 5, and
+;; its lowest nodes set the lower end:
+
+(plot/render-image (plot/arrange [{:charts [(chart/surface {:f (fn [[x y]] (/ 1.0 (+ 0.05 (* x x) (* y y))))
+                                                            :domain {:x [-2 2] :y [-2 2]} :n 60})]
+                                   :labels {:title "the whole peak"}}
+                                  {:charts [(chart/surface {:f (fn [[x y]] (/ 1.0 (+ 0.05 (* x x) (* y y))))
+                                                            :domain {:x [-2 2] :y [-2 2] :z [nil 5]} :n 60})]
+                                   :labels {:title ":z [nil 5]"}}]
+                                 {:columns 2})
+                   {:width 800 :height 380})
+
 ;; ### 3D shading
 
 ;; These options light the shaded faces of 3D charts by Lambert's law: an ambient share of the colour plus the rest by

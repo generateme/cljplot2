@@ -65,6 +65,10 @@ with an example. Leaving an option out uses its default.
 :::
 
 
+## 3D domain
+
+Two different finite numbers `[a b]`, the axis running from `a` to `b`, e.g. `[0 10]` (`[10 0]` reverses it). A `nil` end takes that end from the data, e.g. `[nil 5]`, and such an axis runs low to high unless `:reverse` turns it; `[nil nil]` is no domain.
+
 ## accessor
 
 How a value comes from a row: a key such as `:x`, a function of the row such as `#(* 2 (:x %))`, or either wrapped in `levels/categorical` to treat numbers or dates as levels.
@@ -200,6 +204,10 @@ A clojure2d palette name such as `:tableau-10`, or a non-empty sequence of solid
 ## panel position
 
 A place in the panel rather than in the data: `[:panel f]`, a fraction `f` from 0 to 1 of the way from the low-value end, e.g. `[:panel 0.5]` - the middle. It doesn't widen the axis.
+
+## partial interval
+
+Two finite numbers `[lo hi]` with `lo` below `hi`, e.g. `[0 10]`; `nil` at an end leaves that end to the data (or, for an image, to the other charts), e.g. `[0 nil]`, and `[nil nil]` gives none.
 
 ## point shape
 

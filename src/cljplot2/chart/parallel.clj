@@ -12,7 +12,7 @@
   the dropped ones (filter the data to leave them out).
 
   Per variable, over the rows of all panels (facets share the axes): the domain `[lo hi]` - its finite data range,
-  or `(get-in options [:limits key])` (`key` - the keyword, or the pair's label) - and the affine scaling
+  or `(get-in options [:limits key])` (`key` - the keyword, or the pair's label; `nil` at an end - the data range's end) - and the affine scaling
   `(v - offset) / scale` of `:scaling`:
 
   * `:uniminmax` (default) - `(v - lo) / (hi - lo)`, every axis spans 0..1
@@ -240,9 +240,9 @@
                                                                              :robust "`(v - centre) / spread`, by `:robust-center` and `:robust-spread`."
                                                                              :globalminmax "The values as they are, on one common scale."}}
                                          (into [:enum] (sort scalings)))
-                        (schema/optional :limits {:cljplot2/section :axes :description "Fixed domains `[lo hi]` of some variables, keyed by the variable's keyword or its pair's label."
+                        (schema/optional :limits {:cljplot2/section :axes :description "Fixed domains `[lo hi]` of some variables, keyed by the variable's keyword or its pair's label; `nil` at an end takes that end from the variable's data."
                                                   :cljplot2/default-doc "Each variable's finite data range." :cljplot2/example {:hp [0 400]}}
-                                         [:map-of [:multi {:dispatch keyword?} [true :keyword] [false :string]] schema/finite-interval])
+                                         [:map-of [:multi {:dispatch keyword?} [true :keyword] [false :string]] schema/partial-interval])
                         (schema/nilable :axes {:cljplot2/section :axes :description "Whether the chart draws each variable's axis with ticks and labels."
                                                :default true :cljplot2/value-meanings {true "Draws the axes." false "Draws only the lines."}}
                                         schema/bool)
@@ -334,9 +334,9 @@
   - `options` (map): `:variables`, `:limits` and the scaling options (see the namespace doc).
   - `rows` (sequence): the rows of all panels.
 
-  Returns a vector of `{:label :key :accessor :domain [lo hi] :offset :scale}` in `:variables` order: the domain from `:limits`, else the finite data range, `[0 1]` without rows.
+  Returns a vector of `{:label :key :accessor :domain [lo hi] :offset :scale}` in `:variables` order: the domain from `:limits` (a partial `[lo nil]` / `[nil hi]` completed by the finite data range, a single value widened by 0.5 each way; without rows by the given end widened so), else the finite data range, `[0 1]` without rows.
 
-  Throws `ex-info {:key :variables}` for a variable without a numeric value in non-empty `rows` and no `:limits`.
+  Throws `ex-info {:key :variables}` for a variable without a numeric value in non-empty `rows` and no `:limits`; `{:key :limits :in [:limits k]}` for partial limits without data on their open side (see [[cljplot2.data.rows/completed-domain]]).
 
   See also [[affine]]."
   [options rows]
@@ -344,8 +344,15 @@
             (let [k (variable-key entry)
                   acc (data/row-accessor :variables (if (keyword? entry) entry (second entry)))
                   values (into [] (keep (comp schema/finite-double acc)) rows)
-                  limits-or-data-domain (or (some->> (get-in options [:limits k]) (mapv double))
-                                            (when (seq values) [(v/mn values) (v/mx values)]))]
+                  data-range (when (seq values) [(v/mn values) (v/mx values)])
+                  limits (data/given-domain (get-in options [:limits k]))
+                  ;; partial limits: the open end from the data range, a single value widened; without rows from the given end widened
+                  open-range (when (data/partial-domain? limits)
+                               (cond (seq values) (data/widened-range data-range)
+                                     (empty? rows) (let [g (double (or (first limits) (second limits)))] (data/widened-range [g g]))))
+                  limits-or-data-domain (cond (data/full-domain limits) (mapv double limits)
+                                              limits (mapv double (data/completed-domain {:key :limits :in [:limits k]} limits open-range))
+                                              :else data-range)]
               (when (and (seq rows) (nil? limits-or-data-domain))
                 (schema/fail! (str "Variable " (pr-str k) " has no numeric values.") {:key :variables :value k}))
               (let [domain (or limits-or-data-domain [0.0 1.0])

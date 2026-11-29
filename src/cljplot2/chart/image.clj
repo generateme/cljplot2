@@ -10,7 +10,9 @@
     with the plot's `:flip` `fx` is vertical and `fy` horizontal), `:facet` - the panel's facet level (`[col row]`
     for a grid; `nil` without facets), `:size` - the panel's pixels (the image's natural size).
   * `:domain {:x [lo hi] :y [lo hi]}` - the data range the image covers: added to the extents without padding or nice
-    ends; without it the image follows the other charts' domains (a plot of only an image needs it).
+    ends (`nil` at an end - only the given end; the other follows the other charts, unrounded); without it the image
+    follows the other charts' domains (a plot of only an image needs it, with both ends: a given end alone is widened
+    around itself).
 
   The callback is user code, called once per panel and render: seed its randomness, mind its cost.
 
@@ -38,8 +40,8 @@
                                        :cljplot2/default-doc "The axes follow the other charts' domains."
                                        :cljplot2/example-context {:f '(fn [{[w h] :size}] (c2d/with-canvas-> (c2d/canvas w h) (c2d/set-background :lightblue))) :domain {:x [0 1] :y [0 1]}}}
                               [:map {:closed true}
-                               [:x {:description "The x range the axes show at least, in data units." :cljplot2/example [0 4]} schema/finite-interval]
-                               [:y {:description "The y range the axes show at least, in data units." :cljplot2/example [0 4]} schema/finite-interval]])]
+                               [:x {:description "The x range the axes show at least, in data units. With `nil` at an end, the axes reach only the given end." :cljplot2/example [0 4]} schema/partial-interval]
+                               [:y {:description "The y range the axes show at least, in data units. With `nil` at an end, the axes reach only the given end." :cljplot2/example [0 4]} schema/partial-interval]])]
    :mapping [:map]})
 
 (defn compute
@@ -50,19 +52,22 @@
   - `chart` (map): the chart value; its `:options` - `:f` (the callback), `:domain` (`{:x [lo hi] :y [lo hi]}`, optional).
   - `_chart-split`, `_env`: unused - the chart reads no data.
 
-  Returns `{:data {facet/all-panels {:f f}} :extents .. :na #{} :dropped {}}`: with `:domain` its ranges as numeric extents, no padding and no nice ends (`:scale-defaults`); without it no extents.
+  Returns `{:data {facet/all-panels {:f f}} :extents .. :na #{} :dropped {}}`: with `:domain` its ranges as numeric extents (a partial range's given end alone, `[nil nil]` none), the axes with a given range without padding or nice ends (`:scale-defaults`); without it no extents.
 
   See also [[draw]]."
   [{:keys [options]} _chart-split _env]
-  (let [{:keys [f domain]} options]
+  (let [{:keys [f domain]} options
+        ;; per axis with a given range its reach: a partial [lo nil] / [nil hi] reaches its given end only, [nil nil] nothing
+        given (into {} (keep (fn [[k d]] (when-let [[lo hi] (data/given-domain d)] [k [(or lo hi) (or hi lo)]]))) domain)]
     (cond-> {:data {facet/all-panels {:f f}}
-             :extents (if domain
-                        {facet/all-panels (update-vals domain (fn [[lo hi]] {:kind :numeric :min (double lo) :max (double hi)}))}
+             :extents (if (seq given)
+                        {facet/all-panels (update-vals given (fn [[lo hi]] {:kind :numeric :min (double lo) :max (double hi)}))}
                         {})
              :na #{}
              :dropped {}}
-      domain (assoc :padding data/zero-padding
-                    :scale-defaults {:x {:nice false} :y {:nice false}}))))
+      ;; only the axes with a given range lose padding and nice rounding
+      (seq given) (assoc :padding (select-keys data/zero-padding (keys given))
+                         :scale-defaults (into {} (map (fn [k] [k {:nice false}])) (keys given))))))
 
 (defn- image-of
   "Gives the `BufferedImage` of a callback's result.

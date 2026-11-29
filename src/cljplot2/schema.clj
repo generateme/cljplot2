@@ -21,7 +21,7 @@
 
   Functions and vars:
 
-  - Named types: [[named-type]], numbers ([[non-neg]], [[pos]], [[pos-int]], [[finite]], [[fraction]], [[open-fraction]], [[finite-pos]], [[finite-non-neg]], [[finite-interval]], [[padding]]), [[bool]], [[function]], [[accessor]], [[malli-schema]], colours ([[color]], [[solid-color]], [[text-color]], [[cvd-deficiency]]), [[number-format]], [[count-format]] (with [[text-formatter]]), [[dash]] with [[dash-styles]], [[pattern]] with [[pattern-styles]], [[interpolator]], [[align]], [[temporal]], [[shape]], [[font]], [[font-style]]; [[named-types]] - the schema layer's documented named types; predicates [[finite?]] (with [[finite-double]]), [[color?]], [[solid-color?]], [[dash?]], [[pattern?]].
+  - Named types: [[named-type]], numbers ([[non-neg]], [[pos]], [[pos-int]], [[finite]], [[fraction]], [[open-fraction]], [[finite-pos]], [[finite-non-neg]], [[finite-interval]], [[partial-interval]], [[padding]]), [[bool]], [[function]], [[accessor]], [[malli-schema]], colours ([[color]], [[solid-color]], [[text-color]], [[cvd-deficiency]]), [[number-format]], [[count-format]] (with [[text-formatter]]), [[dash]] with [[dash-styles]], [[pattern]] with [[pattern-styles]], [[interpolator]], [[align]], [[temporal]], [[shape]], [[font]], [[font-style]]; [[named-types]] - the schema layer's documented named types; predicates [[finite?]] (with [[finite-double]]), [[color?]], [[solid-color?]], [[dash?]], [[pattern?]].
   - Entries: [[optional]], [[nilable]], [[in-fragment]], [[in-section]], [[options-map]]; composite schemas [[with-rules]] ([[rule?]]), [[forbidden]] ([[forbidden?]]), [[keyword-or]]; entry keys of a map schema [[entry-keys]], of every map inside a composite [[nested-map-keys]].
   - Checking: [[errors]], [[explain!]], [[check-options!]], [[throw-errors!]], [[fail!]] (built by [[cljplot2.error]], which namespaces below this one - e.g. [[cljplot2.graphics.shape]] - use directly)."
   (:refer-clojure :exclude [accessor])
@@ -164,6 +164,17 @@
   (named-type ::finite-interval #(and (vector? %) (m/== 2 (count %)) (every? finite? %) (m/< (double (% 0)) (double (% 1))))
               "should be [lo hi], finite numbers, lo < hi"
               {:cljplot2/type-name "interval" :cljplot2/type-meaning "Two finite numbers `[lo hi]` with `lo` below `hi`, e.g. `[0 10]`."}))
+(defn- partial-interval?
+  "Tests whether a value is a partial interval: `[lo hi]` of finite numbers or `nil`, `lo < hi` when both are numbers."
+  [v]
+  (and (vector? v) (m/== 2 (count v)) (every? #(or (nil? %) (finite? %)) v)
+       (or (some nil? v) (m/< (double (v 0)) (double (v 1))))))
+(def partial-interval
+  "Schema of an interval `[lo hi]` of finite numbers with `lo < hi`, an end of which may be `nil` - the data give that end; `[nil nil]` is none."
+  (named-type ::partial-interval partial-interval?
+              "should be [lo hi], finite numbers with lo < hi, or nil at an end"
+              {:cljplot2/type-name "partial interval"
+               :cljplot2/type-meaning "Two finite numbers `[lo hi]` with `lo` below `hi`, e.g. `[0 10]`; `nil` at an end leaves that end to the data (or, for an image, to the other charts), e.g. `[0 nil]`, and `[nil nil]` gives none."}))
 (def bool
   "Schema of `true` or `false`."
   (named-type ::boolean boolean? "should be true or false"
@@ -408,7 +419,7 @@
 (def named-types
   "The schema layer's documented named types: type keyword -> schema, each with its `:cljplot2/type-name` and `:cljplot2/type-meaning` - the part of the book's registry (`cljplot2.describe/documented-types`) defined here."
   (into {} (map (fn [s] [(malli/type s) s]))
-        [non-neg pos pos-int finite fraction open-fraction finite-pos finite-non-neg finite-interval bool malli-schema
+        [non-neg pos pos-int finite fraction open-fraction finite-pos finite-non-neg finite-interval partial-interval bool malli-schema
          function accessor padding dash pattern interpolator align color cvd-deficiency solid-color temporal text-color
          number-format count-format shape font]))
 

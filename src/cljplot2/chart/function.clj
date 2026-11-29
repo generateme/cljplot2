@@ -186,7 +186,7 @@
                                                      :cljplot2/default-doc "None; give `:f` or `:parametric`." :cljplot2/example '(fn [t] [(m/cos t) (m/sin t)])
                                                      :cljplot2/example-context {:t [0 6.3]}}
                                         functions-schema)
-                       (schema/optional :domain {:cljplot2/section :curve :description "The x range the `:f` functions are sampled over."
+                       (schema/optional :domain {:cljplot2/section :curve :description "The x range the chart samples the `:f` functions over. It takes both ends because the chart samples it at compute to give the axes their extents."
                                                  :cljplot2/default-doc "The plot's fixed x domain, else the panel's x range."
                                                  :cljplot2/example [0 3] :cljplot2/example-context {:f '(fn [x] (m/sin x))}}
                                         span-schema)

@@ -28,9 +28,10 @@
     axis titles - the plot's `:labels` `:x` / `:y` / `:z`, else the mapped column names (a binned z reads `Count`)
   * `:reverse #{:x :y :z}` - axes running the other way (their final domains, data or explicit, reversed - see
     [[cljplot2.data.space3d/reverse-domains]]); reversing one axis mirrors the scene (turning the `:view` doesn't)
-  * `:domain {:x [lo hi] :y .. :z ..}` - explicit data domains (each optional); otherwise the data's over all panels
-    (bars widen x / y by half a bar), made nice ([[cljplot2.data.space3d/nice-domain]]). Several 3D charts in one plot
-    need every domain explicit, so their boxes match; they're drawn in one box - the first chart's frame with the
+  * `:domain {:x [lo hi] :y .. :z ..}` - explicit data domains (each optional; `nil` at an end - the data's end, see
+    [[cljplot2.data.space3d/axis-domain]]); otherwise the data's over all panels (bars widen x / y by half a bar), made
+    nice ([[cljplot2.data.space3d/nice-domain]]). Several 3D charts in one plot need every domain explicit with both
+    ends, so their boxes match; they're drawn in one box - the first chart's frame with the
     frame options the later charts set merged over it (see [[cljplot2.content.space3d/scene-frame]]) - all their
     marks sorted by depth together. `:base` is kept within an explicit z domain.
   * `:projections {:xy k :xz k :yz k}` (each optional) - side projections of the panel's points on the far wall of
@@ -298,7 +299,8 @@
   Throws `ex-info {:key :mapping}`, `{:key :bins}` or `{:key :domain}` for a mapping its options can't draw (see [[check-mapping!]], [[axis-levels]]); `{:key :mapping}` when rows exist but a position or a mapped aesthetic has no valid value (see [[cljplot2.data.rows/check-mapped!]], [[cljplot2.scale.aesthetic/valid-value?]])."
   [{:keys [options] :as chart} {:keys [groups mapping]} {:keys [theme na-level plot-scales] :or {na-level true}}]
   (let [st (theme/resolved-style theme chart)
-        explicit (:domain options)
+        ;; each axis's given domain: full or partial ([nil nil] is none)
+        explicit (into {} (keep (fn [[k d]] (when-let [g (data/given-domain d)] [k g]))) (:domain options))
         bins (:bins options)
         _ (check-mapping! mapping bins)
         positions (if bins [:x :y] position-dims)
@@ -336,7 +338,7 @@
                                                   (cond-> (into {} (map-indexed (fn [i k] [k (mapv #(% i) kept)])) dims)
                                                     group-of (assoc :group (mapv peek kept))))))
         bin-domains (when bins
-                      (into {} (map (fn [k] [k (or (k explicit) (space/data-domain (mapcat k (vals row-points)) 0.0))])) [:x :y]))
+                      (into {} (map (fn [k] [k (space/axis-domain k (k explicit) (mapcat k (vals row-points)) 0.0)])) [:x :y]))
         points (if bins
                  (update-vals row-points #(bin-counts (:x %) (:y %) [(:x bin-domains) (:y bin-domains)] bins))
                  row-points)
@@ -350,15 +352,16 @@
         hx (double (half-bar :x fx (first bins)))
         hy (double (half-bar :y fy (second bins)))
         z-values (coords :z)
-        z-limits (when-let [[^double za ^double zb] (:z explicit)] [(m/min za zb) (m/max za zb)])
-        start (double (or (:base options) (cond z-limits (first z-limits) bins 0.0 (seq z-values) (v/mn z-values) :else 0.0)))
+        ;; the given ends of the z domain, low and high (nil - open)
+        [z-lo z-hi] (when-let [[za zb] (:z explicit)] (if (and za zb) [(m/min (double za) (double zb)) (m/max (double za) (double zb))] [za zb]))
+        start (double (or (:base options) (cond z-lo z-lo bins 0.0 (seq z-values) (v/mn z-values) :else 0.0)))
         ;; spikes and bars stay inside an explicit z domain
-        base (if-let [[^double z-lo ^double z-hi] z-limits] (m/constrain start z-lo z-hi) start)
+        base (cond-> start z-lo (m/max (double z-lo)) z-hi (m/min (double z-hi)))
         level-domain (fn [k] (when-let [ls (levels k)] [0.5 (m/+ 0.5 (count ls))]))
         domains (space/reverse-domains
-                 {:x (or (:x explicit) (:x bin-domains) (level-domain :x) (space/data-domain (coords :x) hx))
-                  :y (or (:y explicit) (:y bin-domains) (level-domain :y) (space/data-domain (coords :y) hy))
-                  :z (or (:z explicit) (space/data-domain (cond-> z-values (and (seq z-values) (#{:spikes :bars} mark-type)) (conj base)) 0.0))}
+                 {:x (or (:x bin-domains) (level-domain :x) (space/axis-domain :x (:x explicit) (coords :x) hx))
+                  :y (or (:y bin-domains) (level-domain :y) (space/axis-domain :y (:y explicit) (coords :y) hy))
+                  :z (space/axis-domain :z (:z explicit) (cond-> z-values (and (seq z-values) (#{:spikes :bars} mark-type)) (conj base)) 0.0)}
                  (:reverse options))
         frame (cond-> (space/frame-settings options mapping)
                 bins (assoc-in [:titles :z] "Count")

@@ -926,7 +926,7 @@ This option fixes the domains. The plot below fixes all three:
 
 
 ```{=html}
-<dl class="options"><div class="option-card"><dt><code>:domain</code><span class="option-default">Default: The data's ranges, rounded to nice values.</span></dt><dd><div class="option-text">Explicit data domains, needed by each of several 3D charts in one plot and by a surface of <code>:f</code> (<code>:x</code> and <code>:y</code>).</div></dd></div><div class="option-card"><dt><code>:domain :x</code><span class="option-default">Default: The data's range, rounded to nice values.</span></dt><dd><div class="option-example"><code>(chart/surface {:domain {:x [5 -5]}})</code></div><div class="option-text">The x domain <code>[a b]</code>; a above b reverses the axis.<ul><li><span>pair of finite numbers</span></li></ul></div></dd></div><div class="option-card"><dt><code>:domain :y</code><span class="option-default">Default: The data's range, rounded to nice values.</span></dt><dd><div class="option-example"><code>(chart/surface {:domain {:y [5 -5]}})</code></div><div class="option-text">The y domain <code>[a b]</code>; a above b reverses the axis.<ul><li><span>pair of finite numbers</span></li></ul></div></dd></div><div class="option-card"><dt><code>:domain :z</code><span class="option-default">Default: The data's range, rounded to nice values.</span></dt><dd><div class="option-example"><code>(chart/surface {:domain {:z [5 -5]}})</code></div><div class="option-text">The z domain <code>[a b]</code>; a above b reverses the axis.<ul><li><span>pair of finite numbers</span></li></ul></div></dd></div></dl>
+<dl class="options"><div class="option-card"><dt><code>:domain</code><span class="option-default">Default: The data's ranges, rounded to nice values.</span></dt><dd><div class="option-text">Explicit data domains, needed by each of several 3D charts in one plot and by a surface of <code>:f</code> (<code>:x</code> and <code>:y</code>).</div></dd></div><div class="option-card"><dt><code>:domain :x</code><span class="option-default">Default: The data's range, rounded to nice values.</span></dt><dd><div class="option-example"><code>(chart/surface {:domain {:x [5 -5]}})</code></div><div class="option-text">The x domain <code>[a b]</code>; <code>a</code> above <code>b</code> reverses the axis. A <code>nil</code> end takes that end from the data.<ul><li><a href="reference.types.html#d-domain">3D domain</a></li></ul></div></dd></div><div class="option-card"><dt><code>:domain :y</code><span class="option-default">Default: The data's range, rounded to nice values.</span></dt><dd><div class="option-example"><code>(chart/surface {:domain {:y [5 -5]}})</code></div><div class="option-text">The y domain <code>[a b]</code>; <code>a</code> above <code>b</code> reverses the axis. A <code>nil</code> end takes that end from the data.<ul><li><a href="reference.types.html#d-domain">3D domain</a></li></ul></div></dd></div><div class="option-card"><dt><code>:domain :z</code><span class="option-default">Default: The data's range, rounded to nice values.</span></dt><dd><div class="option-example"><code>(chart/surface {:domain {:z [5 -5]}})</code></div><div class="option-text">The z domain <code>[a b]</code>; <code>a</code> above <code>b</code> reverses the axis. A <code>nil</code> end takes that end from the data.<ul><li><a href="reference.types.html#d-domain">3D domain</a></li></ul></div></dd></div></dl>
 ```
 
 
@@ -943,6 +943,29 @@ This option fixes the domains. The plot below fixes all three:
 
 ::: {.clay-image}
 ![](reference.shared_options_files/image26.png)
+:::
+
+
+The panels below draw a peak whole and with `:z [nil 5]`. The second surface loses every quad reaching above 5, and
+its lowest nodes set the lower end:
+
+
+::: {.sourceClojure}
+```clojure
+(plot/render-image (plot/arrange [{:charts [(chart/surface {:f (fn [[x y]] (/ 1.0 (+ 0.05 (* x x) (* y y))))
+                                                            :domain {:x [-2 2] :y [-2 2]} :n 60})]
+                                   :labels {:title "the whole peak"}}
+                                  {:charts [(chart/surface {:f (fn [[x y]] (/ 1.0 (+ 0.05 (* x x) (* y y))))
+                                                            :domain {:x [-2 2] :y [-2 2] :z [nil 5]} :n 60})]
+                                   :labels {:title ":z [nil 5]"}}]
+                                 {:columns 2})
+                   {:width 800 :height 380})
+```
+:::
+
+
+::: {.clay-image}
+![](reference.shared_options_files/image27.png)
 :::
 
 
@@ -977,7 +1000,7 @@ $z = \sin(xy)$:
 
 
 ::: {.clay-image}
-![](reference.shared_options_files/image27.png)
+![](reference.shared_options_files/image28.png)
 :::
 
 
@@ -1008,7 +1031,7 @@ note:
 
 
 ::: {.clay-image}
-![](reference.shared_options_files/image28.png)
+![](reference.shared_options_files/image29.png)
 :::
 
 
@@ -1040,7 +1063,7 @@ highlighted points in a style named `:highlight`:
 
 
 ::: {.clay-image}
-![](reference.shared_options_files/image29.png)
+![](reference.shared_options_files/image30.png)
 :::
 
 
@@ -1070,7 +1093,7 @@ background:
 
 
 ::: {.clay-image}
-![](reference.shared_options_files/image30.png)
+![](reference.shared_options_files/image31.png)
 :::
 
 
@@ -1098,7 +1121,7 @@ alignment. The plot below gives a line three times the width of a box:
 
 
 ::: {.clay-image}
-![](reference.shared_options_files/image31.png)
+![](reference.shared_options_files/image32.png)
 :::
 
 

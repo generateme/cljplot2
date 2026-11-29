@@ -53,17 +53,17 @@
 
 (deftest completed-domain-test
   (testing "the given end kept, the other the data's"
-    (is (= [0 5] (rows/completed-domain :x [0 nil] [1 5])))
-    (is (= [1 10] (rows/completed-domain :x [nil 10] [1 5])))
-    (is (= [3 5] (rows/completed-domain :x [3 nil] [1 5])) "an end inside the data"))
+    (is (= [0 5] (rows/completed-domain {:key :domain :in [:scales :x :domain]} [0 nil] [1 5])))
+    (is (= [1 10] (rows/completed-domain {:key :domain :in [:scales :x :domain]} [nil 10] [1 5])))
+    (is (= [3 5] (rows/completed-domain {:key :domain :in [:scales :x :domain]} [3 nil] [1 5])) "an end inside the data"))
   (testing "dates compare by their keys"
     (is (= [(LocalDate/of 2019 1 1) (LocalDate/of 2020 1 1)]
-           (rows/completed-domain :x [(LocalDate/of 2019 1 1) nil] [(LocalDate/of 2019 6 1) (LocalDate/of 2020 1 1)]))))
+           (rows/completed-domain {:key :domain :in [:scales :x :domain]} [(LocalDate/of 2019 1 1) nil] [(LocalDate/of 2019 6 1) (LocalDate/of 2020 1 1)]))))
   (testing "errors keyed :domain under the scale"
-    (is (= {:key :domain :in [:scales :y :domain] :value [10 nil]} (error #(rows/completed-domain :y [10 nil] [1 5]))))
-    (is (= {:key :domain :in [:scales :y :domain] :value [nil 0]} (error #(rows/completed-domain :y [nil 0] [1 5]))))
-    (is (= {:key :domain :in [:scales :color :domain] :value [5 nil]} (error #(rows/completed-domain :color [5 nil] nil))))
-    (is (= {:key :domain :in [:scales :x :domain] :value [5 nil]} (error #(rows/completed-domain :x [5 nil] [5 5]))) "an empty domain")))
+    (is (= {:key :domain :in [:scales :y :domain] :value [10 nil]} (error #(rows/completed-domain {:key :domain :in [:scales :y :domain]} [10 nil] [1 5]))))
+    (is (= {:key :domain :in [:scales :y :domain] :value [nil 0]} (error #(rows/completed-domain {:key :domain :in [:scales :y :domain]} [nil 0] [1 5]))))
+    (is (= {:key :domain :in [:scales :color :domain] :value [5 nil]} (error #(rows/completed-domain {:key :domain :in [:scales :color :domain]} [5 nil] nil))))
+    (is (= {:key :domain :in [:scales :x :domain] :value [5 nil]} (error #(rows/completed-domain {:key :domain :in [:scales :x :domain]} [5 nil] [5 5]))) "an empty domain")))
 
 (defn- line-plot [y-scale] {:data data-rows :charts [(chart/line {:mapping {:x :x :y :y}})] :scales {:y y-scale}})
 
@@ -74,7 +74,7 @@
     (let [position (message #(built (line-plot {:domain [100 nil]})))
           color (message #(built (point-plot {:color :s} {:color {:domain [1000 nil]}})))]
       (is (str/includes? position "leaves no data on its open side"))
-      (is (str/includes? position ":reverse true"))
+      (is (str/includes? position "use its :reverse option"))
       (is (str/includes? color "takes its open end from continuous data") "values beyond the end are dropped at compute: none left")))
   (testing "no continuous data for the open end: one message"
     (is (str/includes? (message #(built {:charts [(chart/rule {:x 0.5})] :scales {:x {:domain [0 1]} :y {:domain [0 nil]}}}))

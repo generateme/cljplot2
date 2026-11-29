@@ -11,15 +11,15 @@
     mapped
   * `:f` - a function of a point `[x y]` (a `fastmath.vector.Vec2`, see Points in [[cljplot2.data.field]]) returning
     its height `z`, or `[z c]` (any sequential value or array) (height and color value `c`), sampled on a
-    regular grid of `:n` (default 30, or `[nx ny]`) points per axis over `:domain` `:x` / `:y` (required)
+    regular grid of `:n` (default 30, or `[nx ny]`) points per axis over `:domain` `:x` / `:y` (required, both ends)
   * `:density true` - the 2D kernel density of mapped `:x`, `:y` (see [[cljplot2.data.field/density]], default
     bandwidths) over the points' range widened by `:cut` bandwidths (default 3; 0 - the range), sampled as `:f` over
-    the panels' density domains (or the explicit x / y domain)
+    the panels' density domains (or the explicit x / y domain; `nil` at an end - the density domain's end)
   * `:fu` - a parametric surface: a function of `[u v]` (a `Vec2`) returning `[x y z]` or `[x y z c]` (any sequential value or array; `c` the colour value), sampled on `:n` points over the ranges
     `:u [lo hi]`, `:v [lo hi]` (both required with `:fu`, refused without it)
 
   Nodes with a non-finite coordinate, or outside an explicit `:domain`, are left out with every quad they touch.
-  Domains: explicit or the nodes' over all panels, made nice ([[cljplot2.data.space3d/nice-domain]]). Facets: a mesh per panel (gridded / density - the panel's rows; a
+  Domains: explicit (`nil` at an end - the nodes' end, see [[cljplot2.data.space3d/axis-domain]]) or the nodes' over all panels, made nice ([[cljplot2.data.space3d/nice-domain]]). Facets: a mesh per panel (gridded / density - the panel's rows; a
   function - the same in every panel), domains shared.
 
   Colors, first that applies:
@@ -48,7 +48,7 @@
     -1.0]`) - the shading's ambient share and light direction (see [[cljplot2.data.space3d/shader]])
 
   Quads are drawn far to near by their centroid depth, with the other 3D charts of the panel (a cloud over a surface:
-  both with every `:domain` explicit).
+  both with every `:domain` explicit, both ends given).
 
   Functions: [[compute]], [[chart-primitives]], [[legend]] and [[computed-aesthetics]] - the chart contract; [[source-kind]] - the source of a chart, [[mapped-color?]] - whether a mapped `:color` colours it; meshes - [[mesh]], [[function-mesh]], [[parametric-mesh]], [[gridded-mesh]], [[panel-meshes]], [[clip-mesh]]; [[quad-corners]] - the nodes of a quad; [[schemas]], [[default-n]], [[seam-width]]."
   (:require [clojure2d.color :as c]
@@ -137,6 +137,8 @@
                                         schema/finite-non-neg)))
              [#(when (m/> (count (filter % [:f :fu :density])) 1) "a surface takes one source: :f, :fu or :density true") nil]
              [#(when (and (:fu %) (not (and (:u %) (:v %)))) "a parametric surface needs :u and :v ranges") [:fu]]
+             [#(when (and (:f %) (not (and (data/full-domain (get-in % [:domain :x])) (data/full-domain (get-in % [:domain :y])))))
+                 "a surface of :f samples :domain :x and :y, so each needs both ends (only :z may leave an end nil)") [:domain]]
              [#(when (and (or (:u %) (:v %)) (not (:fu %))) ":u and :v are the ranges of a parametric :fu") [:u]]
              [#(when (and (some? (:cut %)) (not (:density %))) ":cut widens a :density surface") [:cut]]
              [#(when (and (some? (get-in % [:mapping :color])) (some? (:color %)))
@@ -328,9 +330,16 @@
   - `domain` (map or `nil`): the chart's `:domain` - optional `:x`, `:y` ranges.
   - `[fx fy]`: the fallback x and y ranges.
 
-  Returns `[[x0 x1] [y0 y1]]`: the explicit `:x` / `:y` of `domain`, else the fallback."
+  Returns `[[x0 x1] [y0 y1]]`: the explicit `:x` / `:y` of `domain`, a partial one completed by the fallback's open end, else the fallback.
+
+  Throws `ex-info {:key :domain :in [:domain k]}` when a partial domain's given end leaves no fallback range on its open side (see [[cljplot2.data.rows/completed-domain]])."
   [domain [fx fy]]
-  [(or (:x domain) fx) (or (:y domain) fy)])
+  (let [range-of (fn [k fallback]
+                   (let [given (data/given-domain (get domain k))]
+                     (cond (nil? given) fallback
+                           (data/full-domain given) given
+                           :else (data/completed-domain {:key :domain :in [:domain k]} given fallback))))]
+    [(range-of :x fx) (range-of :y fy)]))
 
 (defn- panel-meshes
   "Builds the mesh of every panel by the chart's source.
@@ -349,7 +358,8 @@
   (let [size (grid-size (:n options))
         domain (:domain options)]
     (case kind
-      :function (let [{:keys [x y]} domain]
+      :function (let [x (data/full-domain (:x domain))
+                      y (data/full-domain (:y domain))]
                   (when-not (and x y)
                     (schema/fail! "A surface of :f needs a :domain with :x and :y." {:key :domain}))
                   (let [shared (function-mesh (:f options) [x y] size)] (update-vals groups (constantly shared))))
@@ -357,7 +367,8 @@
       :gridded (let [colored? (mapped-color? options mapping)]
                  (into {} (keep (fn [[panel rows]] (when (seq rows) [panel (gridded-mesh rows mapping colored?)]))) groups))
       :density (let [fields (into {} (keep (fn [[panel rows]] (some->> (points-density rows mapping (:cut options)) (vector panel)))) groups)
-                     xy (explicit-xy domain (field/union-domain (map :domain (vals fields))))]
+                     ;; no panel with a density: no mesh, nothing to complete a partial x / y from
+                     xy (when (seq fields) (explicit-xy domain (field/union-domain (map :domain (vals fields)))))]
                  (update-vals fields (fn [{:keys [f]}] (function-mesh f xy size)))))))
 
 (defn- clip-mesh
@@ -441,7 +452,7 @@
   - `split` (map): `:groups` - panel -> rows; `:mapping` - the merged mapping.
   - `env` (map): `:theme`, `:na-level` (default true - a `nil` colour value is NA, else its node is left out), `:plot-scales`.
 
-  Returns `{:data {panel computed} :extents :dropped}` (with a mapped `:color` also `:na`); per panel `{:mesh m :domains {:x :y :z} :frame f :frame-overrides o :style st :shading sh}` - see [[mesh]], [[cljplot2.data.space3d/frame-settings]]; `st` - the resolved style ([[cljplot2.theme/resolved-style]]) with the `:color` option, `:surface-style` (the `:style` option) and `:shade`; `sh` - the chart's `:ambient` / `:light`. No position extents (the chart lays out its panel); colour extents - the finite tones (computed colour), the kept nodes' colour values (a mapped `:color`, see [[cljplot2.scale.aesthetic/value-extent]]); `:na` - `#{:color}` when a kept node's colour value is `nil`; `:dropped` - gridded or density rows without a finite x, y or (gridded) `:z`, each counted once (see [[cljplot2.data.field/non-finite-counts]]), `:color` - nodes whose colour value the scale doesn't keep (a mapped `:color`, see [[cljplot2.data.group/kept-value?]]), `:field` - panels with rows but no mesh (see [[cljplot2.data.field/panels-without-field]]).
+  Returns `{:data {panel computed} :extents :dropped}` (with a mapped `:color` also `:na`); per panel `{:mesh m :domains {:x :y :z} :frame f :frame-overrides o :style st :shading sh}` - see [[mesh]], [[cljplot2.data.space3d/frame-settings]]; `st` - the resolved style ([[cljplot2.theme/resolved-style]]) with the `:color` option, `:surface-style` (the `:style` option) and `:shade`; `sh` - the chart's `:ambient` / `:light`. No position extents (the chart lays out its panel); colour extents - the finite tones (computed colour), the kept nodes' colour values (a mapped `:color`, see [[cljplot2.scale.aesthetic/value-extent]]); `:na` - `#{:color}` when a kept node's colour value is `nil`; `:dropped` - gridded or density rows without a finite x, y or (gridded) `:z`, each counted once (see [[cljplot2.data.field/non-finite-counts]]), `:color` - nodes whose colour value the scale doesn't keep (a mapped `:color`, see [[cljplot2.data.group/kept-value?]]), `:field` - panels with rows but no mesh (see [[cljplot2.data.field/panels-without-field]]). Domains: explicit ones as given, partial ones completed by the kept nodes ([[cljplot2.data.space3d/axis-domain]]; no kept node is an error), the nodes' otherwise; a surface without any mesh takes a partial domain's given end widened by 0.5 each way.
 
   Throws `ex-info {:key :mapping}` for a missing position or an unusable `:color` ([[check-mapping!]]), a position without a finite value or a mapped `:color` without a valid value in non-empty rows, `{:key :domain}` for a function without a domain."
   [{:keys [options] :as chart} {:keys [groups mapping]} {:keys [theme na-level plot-scales] :or {na-level true}}]
@@ -452,12 +463,20 @@
                                                        (cond-> (position-keys kind) colored? (conj :color)))
                               (fn [k v] (if (= k :color) (aesthetic/valid-value? k (:color plot-scales) v) (schema/finite? v))))
         explicit (:domain options)
-        clipped (update-vals (panel-meshes kind options mapping groups) #(clip-mesh % explicit))
+        raw-meshes (panel-meshes kind options mapping groups)
+        clipped (update-vals raw-meshes #(clip-mesh % explicit))
         color-kept (when colored? (update-vals clipped #(keep-colors % (fn [c] (group/kept-value? :color na-level plot-scales c)))))
         meshes (if colored? (update-vals color-kept :mesh) clipped)
         nodes (mapcat #(remove nil? (:nodes %)) (vals meshes))
         domains (space/reverse-domains
-                 (into {} (map-indexed (fn [i k] [k (or (get explicit k) (space/data-domain (map #(% i) nodes) 0.0))]) space/axes))
+                 (into {} (map-indexed (fn [i k]
+                                         (let [given (data/given-domain (get explicit k))]
+                                           ;; no mesh at all draws nothing: a partial domain takes its given end widened (a
+                                           ;; mesh clipped away entirely is the no-data error of space/axis-domain)
+                                           [k (if (and (data/partial-domain? given) (not-any? #(some some? (:nodes %)) (vals raw-meshes)))
+                                                (let [g (double (or (first given) (second given)))] (data/widened-range [g g]))
+                                                (space/axis-domain k (get explicit k) (map #(% i) nodes) 0.0))]))
+                                       space/axes))
                  (:reverse options))
         frame (cond-> (space/frame-settings options mapping)
                 (= kind :density) (assoc-in [:titles :z] "Density"))

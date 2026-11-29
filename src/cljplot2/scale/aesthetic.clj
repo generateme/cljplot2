@@ -617,7 +617,7 @@
   (let [data-range (when (continuous-extent? k extent) [(:min extent) (:max extent)])]
     (cond
       (data/full-domain explicit) (mapv data/x-key explicit)
-      (data/partial-domain? explicit) (mapv data/x-key (data/completed-domain k explicit data-range))
+      (data/partial-domain? explicit) (mapv data/x-key (data/completed-domain {:key :domain :in [:scales k :domain]} explicit data-range))
       data-range (mapv data/x-key data-range)
       :else (schema/fail! "A :linear aesthetic scale needs numeric data (or dates for :color)." {:key :kind :in [:scales k :kind]}))))
 

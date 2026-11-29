@@ -406,21 +406,23 @@
   (when-not (m/== 2 (count domain)) "partial domain should be [lo nil] or [nil hi]"))
 
 (defn completed-domain
-  "Gives a partial scale domain with its open end taken from the data.
+  "Gives a partial domain with its open end taken from the data.
+
+  Scales and chart options with a partial range (the 3D charts' `:domain`, a density surface's x / y included, parallel `:limits`) complete it here.
 
   Parameters:
 
-  - `k` (keyword): the scale key, for errors.
+  - `error-data` (map): the error's `:key` and `:in`, e.g. `{:key :domain :in [:scales :x :domain]}`; the message names the key, and a `:domain` key adds a hint to reverse the axis with its `:reverse` option.
   - `explicit`: the partial domain, `[lo nil]` or `[nil hi]` (see [[partial-domain?]]).
-  - `data-range`: the data's `[lo hi]` (numbers or `java.time` values), `nil` without continuous data.
+  - `data-range`: the data's `[lo hi]` (numbers or `java.time` values), `nil` without data.
 
   Returns `[lo hi]`: the given end kept, the other the data's.
 
-  Throws `ex-info {:key :domain :in [:scales k :domain]}` without a data range, and when the data lie entirely beyond the given end (compared by [[x-key]]: the domain would not increase)."
-  [k explicit data-range]
-  (let [fail! #(schema/fail! (str "Scale partial :domain " %) {:key :domain :in [:scales k :domain] :value explicit})
+  Throws `ex-info` of `error-data` with `:value explicit` without a data range, and when the data lie entirely beyond the given end (compared by [[x-key]]: the domain would not increase)."
+  [error-data explicit data-range]
+  (let [fail! #(schema/fail! (str "Partial " (:key error-data) " " %) (assoc error-data :value explicit))
         _ (when-not data-range
-            (fail! "[lo nil] / [nil hi] takes its open end from continuous data; there is none."))
+            (fail! "[lo nil] / [nil hi] takes its open end from continuous data; none lies on its open side."))
         [lo hi] explicit
         [data-lo data-hi] data-range
         domain [(if (some? lo) lo data-lo) (if (some? hi) hi data-hi)]
@@ -428,7 +430,7 @@
     (if (and a b (m/< (double a) (double b)))
       domain
       (fail! (str "leaves no data on its open side: the data end at " (if (some? lo) data-hi data-lo)
-                  " (to reverse the scale, give :reverse true).")))))
+                  (when (= :domain (:key error-data)) " (to reverse an axis, use its :reverse option)") ".")))))
 
 (definterface OrderedLevel)
 ;; Marker of categorical level types with a natural order (they also implement `Comparable`), e.g. shingle / bin

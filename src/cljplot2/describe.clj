@@ -259,7 +259,7 @@
                 function-chart/functions-schema function-chart/span-schema function-chart/quantile-range-schema
                 kde/kernel-schema kde/bandwidth-rule-schema levels/bin-rule-schema levels/breaks-schema levels/quantile-bins
                 probability/distribution-schema parallel-chart/variable-schema graphs/annotation-schema shingle/overlap-schema rows/data-schema
-                aesthetic/palette aesthetic/size-range aesthetic/color-range])))
+                aesthetic/palette aesthetic/size-range aesthetic/color-range space/axis-domain-schema])))
 
 (def ^:private bound-words
   "Comparator schema type -> the words of its bound in a short type text."
