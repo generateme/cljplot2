@@ -8,6 +8,7 @@
  :quarto {:format ^:replace {:html {:toc true
                                     :toc-location :right
                                     :toc-depth 4
+                                    :fontsize "1.0em"
                                     :theme :cosmo
                                     ;; data tables (`nu/data-table`, class `data-table` - `nu/data-table-class`, rename
                                     ;; both together): small type, tight cells, left-aligned, about 8 rows visible

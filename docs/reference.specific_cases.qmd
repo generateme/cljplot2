@@ -4,6 +4,7 @@ format:
     toc: true
     toc-location: right
     toc-depth: 4
+    fontsize: 1.0em
     theme: cosmo
     include-in-header:
       text: |-
