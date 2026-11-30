@@ -156,7 +156,7 @@ A Clojure function; its option says what it takes and returns, e.g. `(fn [x] (* 
 
 ## functions
 
-One function, or several with labels: a vector of functions (labelled 0, 1, ...), a vector of `[label function]` pairs, or a map from label to function, e.g. `[["sin" m/sin] ["cos" m/cos]]`. A label may be a `plot/math` or `plot/runs` value. A function is anything callable except collections, keywords and symbols, e.g. a fastmath polynomial object.
+One function, or several with labels: a vector of functions (labelled 0, 1, ...), a vector of `[label function]` pairs, or a map from label to function, e.g. `[["sin" m/sin] ["cos" m/cos]]`. A label may be a `plot/math` or `plot/runs` value. A function is anything callable except keywords, symbols and collections other than records, e.g. a fastmath polynomial object or a `Loess` fit.
 
 ## gradient
 

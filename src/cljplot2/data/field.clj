@@ -357,7 +357,7 @@
   - `grid` (map): a grid of [[sample]].
   - `x`, `y` (doubles): the point in data units, taken into the grid's coordinates.
 
-  Returns the interpolated value; `##NaN` outside the grid's domain or next to a `##NaN` value."
+  Returns the interpolated value, kept within its four grid values (a floating-point blend may otherwise land a hair outside them, e.g. off a plateau of equal values); `##NaN` outside the grid's domain or next to a `##NaN` value."
   ^double [{:keys [^doubles xs ^doubles ys ^long nx ^long ny ^doubles values] [tx ty] :transforms} ^double x ^double y]
   (let [gx (double ((:forward tx) x))
         gy (double ((:forward ty) y))
@@ -375,10 +375,17 @@
             fx (m/- steps-x i)
             fy (m/- steps-y j)
             row (m/* j nx)
-            row1 (m/* (m/long-inc j) nx)]
-        (m/+ (m/* (m/- 1.0 fx) (m/- 1.0 fy) (Array/aget values (m/long-add i row)))
-             (m/* fx (m/- 1.0 fy) (Array/aget values (m/long-add (m/long-inc i) row)))
-             (m/* (m/- 1.0 fx) fy (Array/aget values (m/long-add i row1))) (m/* fx fy (Array/aget values (m/long-add (m/long-inc i) row1)))))
+            row1 (m/* (m/long-inc j) nx)
+            v00 (Array/aget values (m/long-add i row))
+            v10 (Array/aget values (m/long-add (m/long-inc i) row))
+            v01 (Array/aget values (m/long-add i row1))
+            v11 (Array/aget values (m/long-add (m/long-inc i) row1))
+            blend (m/+ (m/* (m/- 1.0 fx) (m/- 1.0 fy) v00) (m/* fx (m/- 1.0 fy) v10)
+                       (m/* (m/- 1.0 fx) fy v01) (m/* fx fy v11))]
+        ;; a NaN corner makes the blend NaN: return it unclamped (bounds over a NaN corner mean nothing)
+        (if (m/nan? blend)
+          blend
+          (m/constrain blend (m/min (m/min v00 v10) (m/min v01 v11)) (m/max (m/max v00 v10) (m/max v01 v11)))))
       ##NaN)))
 
 (defn source-dims

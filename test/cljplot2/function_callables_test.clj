@@ -1,8 +1,11 @@
 (ns cljplot2.function-callables-test
   "Tests of the functions `chart/function` accepts in `:f` / `:parametric`: any callable except collections, keywords
-  and symbols (e.g. a fastmath polynomial object), alone, in a vector, in `[label f]` pairs or in a map."
+  and symbols (e.g. a fastmath polynomial object, a record implementing `IFn`), alone, in a vector, in `[label f]`
+  pairs or in a map."
   (:require [clojure.test :refer [deftest is testing]]
+            [fastmath.core :as m]
             [fastmath.polynomials :as poly]
+            [fastmath.interpolation]
             [cljplot2.core :as plot]
             [cljplot2.chart :as chart]
             [cljplot2.test-util :refer [error same-pixels?]])
@@ -31,6 +34,10 @@
     (is (instance? BufferedImage (image [p (poly/derivative p)])))
     (is (same-pixels? (plot-of [["p" (fn [x] (p x))]]) (plot-of [["p" p]]) options))
     (is (instance? BufferedImage (image {"p" p "q" (poly/derivative p)}))))
+  (testing "a record implementing IFn is a function"
+    (let [f (fastmath.interpolation/loess (range 10) (map (fn [^long i] (m/* i i)) (range 10)))]
+      (is (record? f))
+      (is (same-pixels? (plot-of (fn [x] (f x))) (plot-of f) options))))
   (testing "collections, keywords and symbols are not functions"
     (is (= :f (:key (error #(image :x)))))
     (is (= :f (:key (error #(image 'x)))))

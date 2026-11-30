@@ -16,7 +16,7 @@ Roadmap/Roadmap - Use Case Notebooks.md`; `04 Reference/` - the reference part o
 review rounds, their specs and implementation notes; `06 Reference Readability/` - option cards, concept headings
 and prose of the reference part; `07 Domains Titles Surface Colour/` - out-of-domain values, titles of every mapped
 dimension, the surface's colour dimension; `08 Recorded Bugs and Text Shapes/` - robustness, domains of multi-row
-marks, text shapes, layout fixes; `09 Field Antialiasing/` - the field's supersampled raster; `10 Partial Domains/` - partial chart ranges; `11 Formula Levels/` - formula values as levels). Read them when a
+marks, text shapes, layout fixes; `09 Field Antialiasing/` - the field's supersampled raster; `10 Partial Domains/` - partial chart ranges; `11 Formula Levels/` - formula values as levels; `12 Sampling Fixes/` - function cuts by refinement, field blends kept within their grid values). Read them when a
 decision's rationale is unclear.
 
 ## Commands
@@ -86,7 +86,13 @@ Each round throws one `ex-info {:key :in :value :errors}` listing its errors.
   `:antialias` (off by default) `splats` x `splats` samples per pixel splatted into clojure2d's renderer and gathered by
   a filter; the output alpha is coverage (clojure2d `to-pixels` `:splats? true`), so samples without a colour and
   translucent colours (`:alpha-factor`) blend at edges. It needs the local clojure2d with the coverage channel
-  (`LogDensity` `k`, pixel centres on whole numbers).
+  (`LogDensity` `k`, pixel centres on whole numbers). `data.field/grid-value` keeps its bilinear blend within the four
+  grid values, so a plateau at the colour range's end never falls outside the range (no transparent pixels).
+- Function cuts: `chart/function` refines a jump farther than the panel by bisecting with the function itself
+  (`chart.function/jump-refinement`). A jump that persists is an asymptote or a step and cuts the curve: each piece
+  ends at a sample, beyond the panel at an asymptote and at the step otherwise. A jump that vanishes is a steep
+  stretch, and the refined samples join it. Two points beyond the same panel edge never jump. Every point of a piece
+  is a sample of the curve.
 - Stat space: histogram, density and smooth take `:stat-space` (`:data` | `:scale` - the statistic in the position
   scale's `scale/stat-transform` space, results back in data units; values the transform can't place are dropped
   and counted); only `:log` transforms; the default is the chart's previous behaviour - `:data` for histogram and

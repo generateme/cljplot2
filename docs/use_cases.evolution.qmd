@@ -1042,7 +1042,7 @@ Source: R Graph Gallery - Connected scatterplot with ggplot2; data-to-viz - Conn
 `chart/function` samples functions across the panel. Several functions - a vector, `[label f]` pairs or a map -
 are one group each: `{:mapping {:color :function}}` colours them and gives the legend, labels in the given
 order. `:y-limits` keeps asymptotes from flattening the curve: samples outside the limits don't count for the y
-extent; a jump between opposite panel edges cuts the curve.
+extent. The chart cuts the curve at an asymptote or a step and joins a steep continuous stretch.
 
 
 ### Many functions with a legend

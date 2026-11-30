@@ -23,8 +23,8 @@
   * `:y-extent` - y extent of the samples without `:y-limits` or an explicit plot y domain: `:quantiles` (default,
     the 1% and 99% sample quantiles), `{:quantiles [p q]}`, `:min-max` or `:none` (no y extent).
   * `:gaps` - `nil` / non-finite results break the curve: `:break` (default) or `:bridge` (see
-    [[cljplot2.chart.line]]); consecutive samples beyond opposite panel edges (asymptotes) cut the curve, never
-    bridged.
+    [[cljplot2.chart.line]]); consecutive samples farther apart than the panel are refined with the function: an
+    asymptote or a step cuts the curve and is never bridged; a steep continuous stretch is joined.
   * `:fill` - `:f`: the area to y = 0 (clamped into the panel); `:parametric`: the polygon the curve closes.
   * `:color`, `:line-width`, `:dash`, `:bridge` - style, defaults from theme `[:chart :function]`; `:padding` as line.
 
@@ -59,6 +59,22 @@
   "Samples of a `:parametric` function over `:t`, unless `:sample-step {:count n}` says otherwise."
   500)
 
+(def ^{:private true :const true :tag 'double} pixel-tolerance
+  "Pixels along the x scale within which refining a jump of an `:f` function stops."
+  0.015625)
+
+(def ^{:private true :const true :tag 'double} parametric-tolerance
+  "Fraction of the `:t` span within which refining a jump of a parametric function stops."
+  1.0e-9)
+
+(def ^{:private true :const true :tag 'long} max-refine-depth
+  "Most bisections refining one jump."
+  50)
+
+(def ^{:private true :const true :tag 'long} max-refine-samples
+  "Most extra samples refining one jump (a curve that keeps jumping in both halves stops there)."
+  256)
+
 (def ^:private default-quantiles
   "Sample quantiles `[p q]` making the y extent of `:y-extent :quantiles`."
   [0.01 0.99])
@@ -66,8 +82,9 @@
 ;; schema
 
 (defn- callable?
-  "Tests whether `v` is a function to sample: any `IFn` except collections, keywords and symbols (which are `IFn`
-  too), so a polynomial object or another callable type counts, a vector or a map doesn't.
+  "Tests whether `v` is a function to sample: any `IFn` except keywords, symbols and collections other than records
+  (all `IFn` too). A polynomial object, a record implementing `IFn` (fastmath's `Loess`, `GaussianProcess`) or another
+  callable type counts; a vector or a map doesn't.
 
   Parameters:
 
@@ -75,7 +92,7 @@
 
   Returns a boolean."
   [v]
-  (and (ifn? v) (not (coll? v)) (not (keyword? v)) (not (symbol? v))))
+  (and (ifn? v) (or (record? v) (not (coll? v))) (not (keyword? v)) (not (symbol? v))))
 
 (defn- labelled-pair?
   "Tests whether a value is a `[label function]` pair.
@@ -96,7 +113,7 @@
                      "should be a function, a non-empty vector of functions or of [label function] pairs, or a non-empty map label -> function"
                      {:cljplot2/type-name "functions"
                       :cljplot2/type-plural "functions"
-                      :cljplot2/type-meaning "One function, or several with labels: a vector of functions (labelled 0, 1, ...), a vector of `[label function]` pairs, or a map from label to function, e.g. `[[\"sin\" m/sin] [\"cos\" m/cos]]`. A label may be a `plot/math` or `plot/runs` value. A function is anything callable except collections, keywords and symbols, e.g. a fastmath polynomial object."}))
+                      :cljplot2/type-meaning "One function, or several with labels: a vector of functions (labelled 0, 1, ...), a vector of `[label function]` pairs, or a map from label to function, e.g. `[[\"sin\" m/sin] [\"cos\" m/cos]]`. A label may be a `plot/math` or `plot/runs` value. A function is anything callable except keywords, symbols and collections other than records, e.g. a fastmath polynomial object or a `Loess` fit."}))
 
 (defn- span-value?
   "Tests whether a value can end a sampled span.
@@ -303,22 +320,36 @@
   "Continuous position scale kinds samples follow (evenly in the scale's transform)."
   #{:linear :log :pow :symlog})
 
+(defn- span-scale
+  "Gives the scale spreading a span over `[0 1]`.
+
+  Parameters:
+
+  - `[lo hi]`: the span - numbers or `java.time` values.
+  - `spec` (map or `nil`): a position scale spec - numbers spread evenly in its transform (`:log`, `:pow`,
+    `:symlog` with `:base` / `:exponent`; else linear).
+
+  Returns a wadogo scale whose inverse takes a fraction in `[0 1]` to a value of the span: a number, or a
+  `LocalDateTime` evenly in elapsed time."
+  [[lo hi] spec]
+  (if (number? lo)
+    (s/scale (get sampled-kinds (:kind spec) :linear)
+             (merge (select-keys spec [:base :exponent]) {:domain [(double lo) (double hi)] :range [0.0 1.0]}))
+    (s/scale :datetime {:domain [lo hi] :range [0.0 1.0]})))
+
 (defn- span-samples
   "Gives values evenly spread over a span.
 
   Parameters:
 
-  - `[lo hi]`: the span - numbers or `java.time` values.
+  - `interval` (`[lo hi]`): the span - numbers or `java.time` values.
   - `n` (long): the sample count, at least 2.
-  - `spec` (map, optional): a position scale spec - numbers spread evenly in its transform (`:log`, `:pow`, `:symlog` with `:base` / `:exponent`; else linear).
+  - `spec` (map, optional): a position scale spec (see [[span-scale]]).
 
   Returns a sequence of `n` values from `lo` to `hi`: numbers, or `LocalDateTime`s evenly in elapsed time."
   ([interval n] (span-samples interval n nil))
-  ([[lo hi] ^long n spec]
-   (let [ws (if (number? lo)
-              (s/scale (get sampled-kinds (:kind spec) :linear)
-                       (merge (select-keys spec [:base :exponent]) {:domain [(double lo) (double hi)] :range [0.0 1.0]}))
-              (s/scale :datetime {:domain [lo hi] :range [0.0 1.0]}))]
+  ([interval ^long n spec]
+   (let [ws (span-scale interval spec)]
      (map #(s/inverse ws %) (m/slice-range n)))))
 
 (defn- sample-count
@@ -453,7 +484,7 @@
 (defn- jump?
   "Tests whether consecutive pixel positions jump farther than the panel.
 
-  A sampled continuous curve moves less between two samples, so a jump is an asymptote (this includes samples beyond opposite panel edges).
+  A sampled continuous curve usually moves less between two samples, so a jump marks an asymptote, a step or a steep stretch, told apart by refining (see [[jump-refinement]]).
 
   Parameters:
 
@@ -462,47 +493,89 @@
   [^double extent ^double a ^double b]
   (m/> (m/abs (m/- b a)) extent))
 
-(defn- stub
-  "Gives the point continuing a segment past its end - a piece's end running out of the panel at a cut.
+(defn- beyond-one-edge?
+  "Tests whether two pixel points lie beyond the same edge of the panel, so the segment between them can't show.
 
   Parameters:
 
-  - `[x0 y0]`, `[x1 y1]`: the segment from its start to its end.
-  - `reach` (double): pixels beyond the end.
-
-  Returns `[x y]`; `nil` when the segment has no direction or isn't finite."
-  [[^double x0 ^double y0] [^double x1 ^double y1] ^double reach]
-  (let [dx (m/- x1 x0)
-        dy (m/- y1 y0)
-        len (m/hypot dx dy)]
-    (when (and (m/valid-double? len) (m/pos? len))
-      [(m/+ x1 (m/* reach (m// dx len))) (m/+ y1 (m/* reach (m// dy len)))])))
-
-(defn- cut-pieces
-  "Splits sampled points where the curve jumps across the panel (asymptotes, see [[jump?]]).
-
-  Parameters:
-
-  - `points` (vector): pixel points `[x y]` (NaN coordinates break the curve later).
+  - `[x0 y0]`, `[x1 y1]`: the points, in the panel's pixels.
   - `w`, `h` (doubles): the panel size.
 
-  Returns a vector of pieces (vectors of points), split where consecutive points jump farther than the panel in x or y; at a cut each piece runs on out of the panel along its end segment (see [[stub]])."
-  [points ^double w ^double h]
+  Returns true or false."
+  [[^double x0 ^double y0] [^double x1 ^double y1] ^double w ^double h]
+  (or (and (m/neg? x0) (m/neg? x1)) (and (m/> x0 w) (m/> x1 w))
+      (and (m/neg? y0) (m/neg? y1)) (and (m/> y0 h) (m/> y1 h))))
+
+(defn- finite-point?
+  "Tests whether both coordinates of a pixel point are finite.
+
+  Parameters:
+
+  - `[x y]`: the point.
+
+  Returns true or false."
+  [[^double x ^double y]]
+  (and (m/valid-double? x) (m/valid-double? y)))
+
+(defn- jump-refinement
+  "Refines a jump between two samples with the function, telling an asymptote or a step from a steep continuous stretch.
+
+  Bisects the positions while the jump persists (by `jumps?`). Where it vanishes the curve is continuous and the refined samples join it. Where it persists down to the tolerance, the curve breaks: an asymptote's refined ends lie far beyond the panel, a step's at the step. Refining also stops after [[max-refine-depth]] bisections, after [[max-refine-samples]] samples, or at a sample without a finite point. A stretch steeper than the panel within the tolerance counts as a break, unless some sample lands inside it.
+
+  Parameters:
+
+  - `sampling` (map): `:point-at` (a position to a pixel point `[x y]`), `:tolerance` (positions within it aren't bisected).
+  - `jumps?` (function): tests whether two pixel points jump.
+  - `[s0 p0]`, `[s1 p1]`: the samples around the jump - positions and pixel points.
+
+  Returns a vector of the items between `p0` and `p1` in sampling order: refined pixel points and `:cut` where the curve breaks."
+  [{:keys [point-at ^double tolerance]} jumps? start end]
+  (let [budget (volatile! max-refine-samples)
+        refine (fn refine [[^double s0 p0] [^double s1 p1] ^long depth]
+                 (if (or (m/<= (m/abs (m/- s1 s0)) tolerance) (m/>= depth max-refine-depth) (m/not-pos? (long @budget)))
+                   [:cut]
+                   (let [s (m/* 0.5 (m/+ s0 s1))
+                         p (point-at s)
+                         _ (vswap! budget m/long-dec)]
+                     (if-not (finite-point? p)
+                       [:cut]
+                       (let [left? (jumps? p0 p)
+                             right? (jumps? p p1)
+                             depth+ (m/long-inc depth)]
+                         (cond-> []
+                           left? (into (refine [s0 p0] [s p] depth+))
+                           true (conj p)
+                           right? (into (refine [s p] [s1 p1] depth+))))))))]
+    (refine start end 0)))
+
+(defn- cut-pieces
+  "Splits a sampled curve where it breaks: at a jump farther than the panel that persists when refined with the function (see [[jump-refinement]]), an asymptote or a step. A jump that vanishes is a steep stretch, joined through the refined samples. Two points beyond the same panel edge never jump, since the segment between them can't show. Every finite point of a piece is a sample of the curve.
+
+  Parameters:
+
+  - `sampling` (map or `nil`): `:positions` (sample positions, in sampling order), `:points` (their pixel points `[x y]`; NaN coordinates break the curve later), `:point-at`, `:tolerance` (see [[jump-refinement]]).
+  - `w`, `h` (doubles): the panel size.
+
+  Returns a vector of pieces (vectors of pixel points in sampling order); empty without points."
+  [{:keys [positions points] :as sampling} ^double w ^double h]
   (let [n (count points)
-        reach (m/+ w h)
-        cut? (fn [[x0 y0] [x1 y1]] (or (jump? w x0 x1) (jump? h y0 y1)))
-        point (fn [^long i] (when (m/< -1 i n) (points i)))]
-    (loop [i 0
-           piece []
-           pieces []]
-      (if (m/== i n)
-        (conj pieces piece)
-        (let [p (points i)]
-          (if (and (m/pos? i) (cut? (points (m/long-dec i)) p))
-            (let [before (some-> (point (m/long-sub i 2)) (stub (points (m/long-dec i)) reach))
-                  after (some-> (point (m/long-inc i)) (stub p reach))]
-              (recur (m/long-inc i) (cond-> [] after (conj after) true (conj p)) (conj pieces (cond-> piece before (conj before)))))
-            (recur (m/long-inc i) (conj piece p) pieces)))))))
+        jump-between? (fn [[x0 y0 :as p0] [x1 y1 :as p1]]
+                        (and (or (jump? w x0 x1) (jump? h y0 y1)) (not (beyond-one-edge? p0 p1 w h))))]
+    (if (m/zero? n)
+      []
+      (loop [i 1
+             piece [(points 0)]
+             pieces []]
+        (if (m/== i n)
+          (conj pieces piece)
+          (let [p0 (points (m/long-dec i))
+                p1 (points i)]
+            (if (jump-between? p0 p1)
+              (let [[piece+ pieces+] (reduce (fn [[pc pcs] item] (if (= :cut item) [[] (conj pcs pc)] [(conj pc item) pcs]))
+                                             [piece pieces]
+                                             (jump-refinement sampling jump-between? [(positions (m/long-dec i)) p0] [(positions i) p1]))]
+                (recur (m/long-inc i) (conj piece+ p1) pieces+))
+              (recur (m/long-inc i) (conj piece p1) pieces))))))))
 
 (defn- piece-runs
   "Gives the drawn runs of a piece.
@@ -540,7 +613,7 @@
                        " (categorical data).")
                   {:key :f :value (:kind (:x scales))})))
 
-(defn- f-points
+(defn- f-sampling
   "Samples an `:f` function in pixels along the x scale.
 
   Parameters:
@@ -550,7 +623,7 @@
   - `sample-step`: pixels between samples or `{:count n}` (default [[cljplot2.graphics.curve/default-sample-step]]).
   - `scales` (map): the finalized scales.
 
-  Returns a vector of pixel points `[x y]` (swapped in a flipped plot), y `##NaN` where `f` gives no plottable number; `nil` when the domain's ends aren't placed apart in the panel."
+  Returns `{:positions :points :point-at :tolerance}`: positions are pixels along the x scale, `point-at` gives the pixel point `[x y]` of a position (swapped in a flipped plot; y `##NaN` where `f` gives no plottable number), `points` those of the positions; `nil` when the domain's ends aren't placed apart in the panel."
   [f domain sample-step scales]
   (let [x-scale (:x scales)
         flipped? (scale/flipped? scales)
@@ -564,12 +637,13 @@
         p0 (double (clamp (fx lo)))
         p1 (double (clamp (fx hi)))]
     (when (and (m/valid-double? p0) (m/valid-double? p1) (m/not== p0 p1))
-      (mapv (fn [p] (let [y (plottable (f (inv p)))
-                          q (if (and y (not (data/temporal? y))) (double (fy y)) ##NaN)]
-                      (if flipped? [q p] [p q])))
-            (curve/sample-grid p0 p1 (or sample-step curve/default-sample-step))))))
+      (let [point-at (fn [p] (let [y (plottable (f (inv p)))
+                                   q (if (and y (not (data/temporal? y))) (double (fy y)) ##NaN)]
+                               (if flipped? [q p] [p q])))
+            positions (curve/sample-grid p0 p1 (or sample-step curve/default-sample-step))]
+        {:positions positions :points (mapv point-at positions) :point-at point-at :tolerance pixel-tolerance}))))
 
-(defn- parametric-points
+(defn- parametric-sampling
   "Samples a parametric function in pixels.
 
   Parameters:
@@ -579,16 +653,18 @@
   - `sample-step` (`{:count n}` or `nil`): the sample count (default 500).
   - `scales` (map): the finalized scales.
 
-  Returns a vector of pixel points `[x y]`; `[##NaN ##NaN]` where `f` gives no plottable point."
+  Returns `{:positions :points :point-at :tolerance}`: positions are fractions of the span of t, `point-at` gives the pixel point `[x y]` of a position (`[##NaN ##NaN]` where `f` gives no plottable point), `points` those of the positions."
   [f t sample-step scales]
-  (let [projection (scale/projection scales)]
-    (mapv (fn [v] (if-let [[x y] (point-of (f v))]
-                    (let [^Vec2 p (projection x y)] [(.x p) (.y p)])
-                    [##NaN ##NaN]))
-          (span-samples t (sample-count sample-step parametric-samples)))))
+  (let [projection (scale/projection scales)
+        ws (span-scale t nil)
+        point-at (fn [u] (if-let [[x y] (point-of (f (s/inverse ws u)))]
+                           (let [^Vec2 p (projection x y)] [(.x p) (.y p)])
+                           [##NaN ##NaN]))
+        positions (vec (m/slice-range (sample-count sample-step parametric-samples)))]
+    {:positions positions :points (mapv point-at positions) :point-at point-at :tolerance parametric-tolerance}))
 
 (defn draw
-  "Draws every function of a panel: sampled, cut at asymptotes (see [[cut-pieces]]), each piece filled (`:fill`), stroked and bridged (`:gaps :bridge`) as a line (see [[cljplot2.graphics.curve/draw-runs!]]).
+  "Draws every function of a panel: samples it, cuts it at asymptotes and steps (see [[cut-pieces]]) and draws each piece as a line, filled (`:fill`), stroked and bridged (`:gaps :bridge`) (see [[cljplot2.graphics.curve/draw-runs!]]).
 
   Parameters:
 
@@ -609,8 +685,8 @@
             :let [st (group/style style aesthetics scales (:theme env))]
             :when st
             piece (cut-pieces (if parametric
-                                (parametric-points f t sample-step scales)
-                                (f-points f domain sample-step scales))
+                                (parametric-sampling f t sample-step scales)
+                                (f-sampling f domain sample-step scales))
                               w h)]
       (curve/draw-runs! canvas (piece-runs piece) st area (or gaps :break)))))
 

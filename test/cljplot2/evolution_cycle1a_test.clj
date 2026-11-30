@@ -378,14 +378,17 @@
 
 (deftest asymptote-test
   (let [cut @#'function/cut-pieces]
-    (testing "4.10 a jump farther than the panel cuts; each piece runs out of the panel"
-      (let [pieces (cut [[0.0 50.0] [1.0 60.0] [2.0 90.0] [3.0 -500.0] [4.0 -450.0] [5.0 -440.0]] 100.0 100.0)]
+    (testing "4.10 an asymptote cuts; each piece runs out of the panel along the curve (refined, see sampling-fixes-test)"
+      (let [point-at (fn [^double x] [x (m/+ 50.0 (m// 100.0 (m/- 2.5 x)))])
+            positions (vec (range 6.0))
+            pieces (cut {:positions positions :points (mapv point-at positions) :point-at point-at :tolerance 0.015625} 100.0 100.0)]
         (is (= 2 (count pieces)))
-        (is (= [2.0 90.0] (nth (first pieces) 2)))
-        (is (> (double (second (peek (first pieces)))) 100.0) "stub beyond the panel")
+        (is (= (point-at 2.0) (nth (first pieces) 2)))
+        (is (> (double (second (peek (first pieces)))) 100.0) "beyond the panel")
         (is (< (double (second (first (second pieces)))) 0.0) "the next piece starts beyond the panel")))
     (testing "4.10 no jump, no cut; NaN points stay"
-      (is (= 1 (count (cut [[0.0 1.0] [1.0 ##NaN] [2.0 3.0]] 100.0 100.0))))))
+      (let [points [[0.0 1.0] [1.0 ##NaN] [2.0 3.0]]]
+        (is (= 1 (count (cut {:positions [0.0 1.0 2.0] :points points :point-at (fn [x] (points (long x))) :tolerance 0.015625} 100.0 100.0)))))))
   (testing "4.10 tan: no vertical line at an asymptote"
     (let [p (fn-plot {:f m/tan :domain [0 3] :color [0 0 255]})
           {:keys [x y w h]} (panel-box p)
