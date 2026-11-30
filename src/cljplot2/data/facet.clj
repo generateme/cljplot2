@@ -3,7 +3,7 @@
 
   Mapping keys: `:facet` (wrap: one dimension laid out row by row) or `:facet-col` / `:facet-row` (grid: one column per `:facet-col` value, one row per `:facet-row` value; either alone gives one row or one column).
 
-  Levels (facet values in panel order) come from an explicit `:scales {k {:domain [...]}}` or from the data, sorted, or ordered by a statistic of each level's rows (`:scales {k {:order-by f :descending b}}`, see [[ordered-levels]]). `nil` values go to an NA level placed last (`:facets {:na-panel false}` drops them instead). Values outside an explicit domain, NaN and infinite numbers are dropped (and counted). Strip text is `(str value)` (NA for the NA level) unless the facet scale has a `:formatter` (its formula or runs values kept, see [[cljplot2.data.text/label-text]]).
+  Levels (facet values in panel order) come from an explicit `:scales {k {:domain [...]}}` or from the data, sorted, or ordered by a statistic of each level's rows (`:scales {k {:order-by f :descending b}}`, see [[ordered-levels]]). `nil` values go to an NA level placed last (`:facets {:na-panel false}` drops them instead). Values outside an explicit domain, NaN and infinite numbers are dropped (and counted). Strip text is NA for the NA level, else the facet scale's `:formatter` result, else the value itself: a formula or runs value as it is, any other value as a string (see [[cljplot2.data.text/label-text]]).
 
   Group keys: the level for wrap, `[col-level row-level]` for grid. Charts whose mapping has no facet key, and charts whose own `:data` has no value for any of their facet keys (e.g. annotation rows), get the group key [[all-panels]] and are drawn in every panel.
 
@@ -227,12 +227,12 @@
   - `spec` (map): the facet scale spec; its `:formatter` (a function of the level) makes the text.
   - `level`: the level; `nil` - the NA level.
 
-  Returns NA for the NA level, else the formatter's result or the level as a string."
+  Returns NA for the NA level, else the formatter's result or the level, passed through [[cljplot2.data.text/label-text]]: a formula or runs value as it is, any other value as a string."
   [spec level]
   (cond
     (nil? level) "NA"
     (:formatter spec) (text/label-text ((:formatter spec) level))
-    :else (str level)))
+    :else (text/label-text level)))
 
 (defn group-rows
   "Groups rows by their facet key.

@@ -1,7 +1,7 @@
 (ns cljplot2.chart.tile
   "Tile: one grid cell per row at its (x, y), filled by its `:color` - heatmaps (cartesian plots only).
 
-  Mapping: `:x`, `:y` - each axis categorical (strings / keywords: a cell per level, the band scale without padding)
+  Mapping: `:x`, `:y` - each axis categorical (strings / keywords / formula values: a cell per level, the band scale without padding)
   or numeric (cells centred on the values, sized by the axis's resolution - the smallest gap between distinct values
   over all panels: values on a regular lattice tile the panel, scattered values give cells as narrow as their
   closest pair - bin them with [[cljplot2.chart.bin2d]], or round them to a lattice, instead); `:color` - numeric (a gradient, color bar) or categorical (palette, legend keys). Rows with an
@@ -121,7 +121,7 @@
   (let [e (data/extent k vs)]
     (case (if (= :bands (get-in plot-scales [k :kind])) :categorical (:kind e))
       nil {:kind :numeric :min 0.0 :resolution 1.0}
-      :temporal (schema/fail! (str "Tile " k " values must be numbers or categories (strings, keywords), not dates.")
+      :temporal (schema/fail! (str "Tile " k " values must be numbers or categories (strings, keywords, formula values), not dates.")
                               {:key :mapping :in [:mapping k]})
       :numeric {:kind :numeric :min (:min e) :resolution (cells/resolution vs)}
       :categorical {:kind :categorical})))

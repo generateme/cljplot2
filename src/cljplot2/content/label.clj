@@ -614,11 +614,13 @@
 
   - `v`: any value.
 
-  Returns a keyword's name, else `(str v)` (`nil` gives an empty string).
+  Returns a keyword's name, a formula or runs value as it is (see [[cljplot2.data.text/formula-text?]]), else `(str v)` (`nil` gives an empty string).
 
   See also [[value-text]] (numbers rounded)."
   [v]
-  (if (keyword? v) (name v) (str v)))
+  (cond (keyword? v) (name v)
+        (text/formula-text? v) v
+        :else (str v)))
 
 (defn value-text
   "Gives the text of a data value in a label (tile values, contour levels).
@@ -627,7 +629,7 @@
 
   - `value`: any value.
 
-  Returns a number to at most 2 decimals (whole numbers without them), a keyword's name, other values as `str`;
+  Returns a number to at most 2 decimals (whole numbers without them), other values through [[name-text]];
   `nil` for `nil`."
   [value]
   (cond

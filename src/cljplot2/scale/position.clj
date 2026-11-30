@@ -72,11 +72,11 @@
 
   - `domain` (sequence): the domain values.
 
-  Returns `:linear` for numbers, `:bands` for strings / keywords or ordered levels such as intervals (see [[cljplot2.data.rows/ordered-level?]]), `:datetime` for `java.time` values, `nil` for mixed values."
+  Returns `:linear` for numbers, `:bands` for strings / keywords / formula values (see [[cljplot2.data.text/formula-text?]]) or ordered levels such as intervals (see [[cljplot2.data.rows/ordered-level?]]), `:datetime` for `java.time` values, `nil` for mixed values."
   [domain]
   (cond
     (every? number? domain) :linear
-    (every? #(or (string? %) (keyword? %)) domain) :bands
+    (every? #(or (string? %) (keyword? %) (text/formula-text? %)) domain) :bands
     (every? rows/ordered-level? domain) :bands
     (every? rows/temporal? domain) :datetime))
 
@@ -114,7 +114,7 @@
     :else
     (let [kind (or (:kind spec) (domain-kind domain))]
       (case kind
-        nil "domain values should be all numbers, all strings / keywords, all intervals or all java.time values"
+        nil "domain values should be all numbers, all strings / keywords / formula values, all intervals or all java.time values"
         :bands (when-not (apply distinct? domain) "bands domain values should be distinct")
         :datetime (when-not (and (every? rows/temporal? domain) (not= (first domain) (last domain)))
                     "datetime domain should be two different java.time values")
@@ -701,7 +701,7 @@
                ticks)))
 
 (defn- default-tick-labels
-  "Gives the tick labels without a user formatter.
+  "Gives the tick labels of a scale.
 
   Parameters:
 
@@ -709,11 +709,14 @@
   - `spec` (map): the scale spec - `:formatter`, `:kind`.
   - `ticks` (sequence): tick values.
 
-  Returns a vector of texts: whole-number ticks of a numeric continuous scale without `:formatter` as integers, otherwise wadogo `format`."
+  Returns a vector of texts. Without `:formatter`, whole-number ticks of a numeric continuous scale are integers and formula or runs ticks stay as they are ([[cljplot2.data.text/formula-text?]]); other ticks go through wadogo `format`."
   [scale spec ticks]
   (if (and (nil? (:formatter spec)) (not= :datetime (:kind spec)) (not= :bands (:kind spec)) (integral-numbers? ticks))
     (mapv #(str (m/round (double %))) ticks)
-    (vec (s/format scale ticks))))
+    (let [formatted (s/format scale ticks)]
+      (if (:formatter spec)
+        (vec formatted)
+        (mapv (fn [tick text] (if (text/formula-text? tick) tick text)) ticks formatted)))))
 
 (defn tick-labels
   "Gives the labels of the ticks of a scale.

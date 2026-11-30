@@ -594,9 +594,7 @@
   (cond
     explicit (vec explicit)
     (and (:ordered extent) (:values extent)) (first-of-levels (:values extent))
-    (:values extent) (data/sorted-levels k (vals (reduce (fn [acc v] (if (contains? acc (level-key v)) acc (assoc acc (level-key v) v)))
-                                                         {} (:values extent)))
-                                         :domain)
+    (:values extent) (data/sorted-levels k (first-of-levels (:values extent)) :domain)
     :else (schema/fail! (str "Too many distinct values for an ordinal scale (more than " data/max-levels
                              "); give an explicit :domain.")
                         {:key :domain :in [:scales k :domain]})))
@@ -1247,11 +1245,11 @@
   - `k` (keyword): the dimension.
   - `spec` (map): the scale ([[scale-spec]]).
 
-  Returns `[{:label :value}]`: ordinal - one per level (`(str level)`, or through `:formatter` - a formula value kept, see [[cljplot2.data.text/label-text]]); linear size - ticks of the domain ([[linear-legend-ticks]]); binned size - one per bin ([[binned-legend-entries]]). Entries with `:value nil` draw the NA attribute and come last: [[outside-label]] for values outside the domain drawn as NA (`:out-of-domain :as-na` with `:outside` set), then `NA` when the scale has `:na-level`. `nil` when the scale has no legend: `:legend false`, an identity scale, or linear / binned colour (a colour bar instead)."
+  Returns `[{:label :value}]`: ordinal - one per level, its text the level or the `:formatter`'s result (a formula or runs value kept, any other value as a string - see [[cljplot2.data.text/label-text]]); linear size - ticks of the domain ([[linear-legend-ticks]]); binned size - one per bin ([[binned-legend-entries]]). Entries with `:value nil` draw the NA attribute and come last: [[outside-label]] for values outside the domain drawn as NA (`:out-of-domain :as-na` with `:outside` set), then `NA` when the scale has `:na-level`. `nil` when the scale has no legend: `:legend false`, an identity scale, or linear / binned colour (a colour bar instead)."
   [k spec]
   (when-not (or (false? (:legend spec)) (= :identity (:kind spec))
                 (and (= k :color) (#{:linear :binned} (:kind spec))))
-    (let [fmt (or (:formatter spec) str)
+    (let [fmt (or (:formatter spec) identity)
           entries (case (:kind spec)
                     :ordinal (mapv (fn [level] {:label (text/label-text (fmt level)) :value level}) (:domain spec))
                     :binned (binned-legend-entries spec)

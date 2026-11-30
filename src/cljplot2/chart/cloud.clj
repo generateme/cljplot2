@@ -3,7 +3,7 @@
   [[cljplot2.data.space3d]]; a chart laying out its own panel: no x / y axes - the box carries three axes).
 
   Mapping: `:x`, `:y`, `:z` - numbers (`:z` other values or a categorical marker, or no `:z` without `:bins`, throw
-  `ex-info {:key :mapping}`); `:x` / `:y` may be categorical - text, keywords, intervals, or numbers marked
+  `ex-info {:key :mapping}`); `:x` / `:y` may be categorical - text, keywords, formula values, intervals, or numbers marked
   [[cljplot2.data.levels/categorical]] (levels as in [[axis-levels]], level i at position i + 1, domain `[0.5 n +
   0.5]`, a tick per level; no explicit `:domain` - `{:key :domain}`, no `:bins` - `{:key :bins}`); aesthetics
   `:color`, `:size`, `:shape` as in [[cljplot2.chart.scatter]] (scales, legends, NA). Rows with a non-finite coordinate, or a coordinate outside an explicit `:domain`, are

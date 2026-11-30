@@ -138,6 +138,15 @@
                                               :mapping {:color :function :dash :function}})]}
                    {:width 600 :height 320})
 
+;; A label may be a formula: here `plot/math` labels name the Chebyshev polynomials in the legend.
+
+(plot/render-image {:charts [(chart/function {:f [[(plot/math "T_2") #(- (* 2 % %) 1)]
+                                                  [(plot/math "T_3") #(- (* 4 % % %) (* 3 %))]
+                                                  [(plot/math "T_4") #(+ (* 8 % % % %) (* -8 % %) 1)]]
+                                              :domain [-1 1]
+                                              :mapping {:color :function}})]}
+                   {:width 600 :height 320})
+
 ;; ### Curve
 
 ;; These options give the functions, the range they are sampled over and how densely, the fill and the chart's own

@@ -18,7 +18,7 @@
   Placement - option `:place` (axes named in the strip frame: with the levels on `:x` - e.g. a lone `{:y v}` mapping
   - read `:x` for `:y` below, so `{:at v}` and `:bottom` refer to the plot's `:x` scale):
 
-  * `:band` (default when `:y` is mapped): `:y` levels on a `:bands` scale (strings, keywords, intervals - e.g.
+  * `:band` (default when `:y` is mapped): `:y` levels on a `:bands` scale (strings, keywords, formula values, intervals - e.g.
     [[cljplot2.data.levels/bin]] - or numbers with
     `:scales {:y {:kind :bands}}`); an item's cross range spans `:width` (default 0.8) of the level's band
   * `{:at v}` (`:y` not mapped): centred on `y = v` of a numeric `:y` scale (from other charts; the chart's y extent
@@ -65,6 +65,7 @@
             [cljplot2.data.position :as position]
             [cljplot2.data.rows :as data]
             [cljplot2.data.shingle :as shingle]
+            [cljplot2.data.text :as text]
             [cljplot2.scale.aesthetic :as aesthetic]
             [cljplot2.scale.coord :as coord]
             [cljplot2.scale.position :as scale]
@@ -190,9 +191,9 @@
 
   - `v`: any value.
 
-  Returns a truthy value for a string, a keyword or an interval (shingle / bin)."
+  Returns a truthy value for a string, a keyword, a formula value (see [[cljplot2.data.text/formula-text?]]) or an interval (shingle / bin)."
   [v]
-  (or (string? v) (keyword? v) (shingle/interval? v)))
+  (or (string? v) (keyword? v) (text/formula-text? v) (shingle/interval? v)))
 
 (defn- check-levels!
   "Checks that `:y` levels can be bands.
@@ -204,11 +205,11 @@
 
   Returns `nil`.
 
-  Throws `ex-info {:key :place}` unless every level is a string, keyword or interval, or a number or date (`java.time` value) on an explicit `:bands` plot scale (declared categorical or a categorical marker)."
+  Throws `ex-info {:key :place}` unless every level is a string, keyword, formula value or interval, or a number or date (`java.time` value) on an explicit `:bands` plot scale (declared categorical or a categorical marker)."
   [levels plot-scales]
   (let [bands? (= :bands (get-in plot-scales [:y :kind]))]
     (when-not (every? #(or (categorical-level? %) (and bands? (or (number? %) (data/temporal? %)))) levels)
-      (schema/fail! "Strip levels (the level axis, see :level-axis) must be categorical (strings / keywords / intervals), or numbers or dates declared categorical (:scales {:y {:type :categorical}} or :mapping {:y (levels/categorical k)})."
+      (schema/fail! "Strip levels (the level axis, see :level-axis) must be categorical (strings / keywords / formula values / intervals), or numbers or dates declared categorical (:scales {:y {:type :categorical}} or :mapping {:y (levels/categorical k)})."
                     {:key :place :value (first (remove categorical-level? levels))}))))
 
 (defn- slots
@@ -591,7 +592,7 @@
   - `rows` (sequence): the chart's rows (all panels).
   - `plot-scales` (map): the plot's `:scales`.
 
-  Returns truthy when `k` is mapped on a `:bands` plot scale (`:type :categorical` and categorical mapping markers resolve to it) or some value is a string, keyword or interval; else falsy."
+  Returns truthy when `k` is mapped on a `:bands` plot scale (`:type :categorical` and categorical mapping markers resolve to it) or some value is a string, keyword, formula value or interval; else falsy."
   [k mapping rows plot-scales]
   (when-let [acc (get mapping k)]
     (or (= :bands (get-in plot-scales [k :kind]))
@@ -638,7 +639,7 @@
           x-categorical? :x
           y-categorical? :y
           (and (numeric-axis? :x mapping rows) (numeric-axis? :y mapping rows))
-          (schema/fail! (str "Strip levels must be categorical (strings / keywords / intervals) on :x or :y, or numbers or dates "
+          (schema/fail! (str "Strip levels must be categorical (strings / keywords / formula values / intervals) on :x or :y, or numbers or dates "
                              "declared categorical (:scales {:y {:type :categorical}} or :mapping {:y (levels/categorical k)}); "
                              "or set :level-axis.")
                         {:key :level-axis :value [:x :y]})

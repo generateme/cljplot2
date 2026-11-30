@@ -85,6 +85,8 @@
 (defn label-text
   "Gives the text of a value as labels take it: a formula or runs value kept, any other value as a string.
 
+  Legends and facet strips take level texts through it, so a formula value among data levels stays a formula.
+
   Unlike [[cljplot2.content.label/name-text]] a keyword keeps its colon (`str`).
 
   Parameters:

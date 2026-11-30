@@ -1208,10 +1208,10 @@
 
   - `values` (sequence): the axis values of the rows.
 
-  Returns a vector of the distinct values in natural order; first-appearance order when they don't compare."
+  Returns a vector of the distinct values in natural order (formula values by their source, see [[cljplot2.data.rows/level-sort-key]]); first-appearance order when they don't compare."
   [values]
   (let [vs (vec (distinct values))]
-    (try (vec (sort vs)) (catch ClassCastException _ vs))))
+    (try (vec (sort-by data/level-sort-key vs)) (catch ClassCastException _ vs))))
 
 (def alluvial-graph-entries
   "Option entries of [[alluvial-graph]] (a shared group, `:graph/alluvial-graph`; [[cljplot2.graphs/alluvial]]

@@ -16,7 +16,7 @@ Roadmap/Roadmap - Use Case Notebooks.md`; `04 Reference/` - the reference part o
 review rounds, their specs and implementation notes; `06 Reference Readability/` - option cards, concept headings
 and prose of the reference part; `07 Domains Titles Surface Colour/` - out-of-domain values, titles of every mapped
 dimension, the surface's colour dimension; `08 Recorded Bugs and Text Shapes/` - robustness, domains of multi-row
-marks, text shapes, layout fixes; `09 Field Antialiasing/` - the field's supersampled raster; `10 Partial Domains/` - partial chart ranges). Read them when a
+marks, text shapes, layout fixes; `09 Field Antialiasing/` - the field's supersampled raster; `10 Partial Domains/` - partial chart ranges; `11 Formula Levels/` - formula values as levels). Read them when a
 decision's rationale is unclear.
 
 ## Commands
@@ -139,7 +139,12 @@ Each round throws one `ex-info {:key :in :value :errors}` listing its errors.
   `:variable-names` (`pipeline/formula-problems`, at the builder's option path); texts made from data are checked when drawn (`{:key :text}`, no path); along a path formulas are an
   error (build or compute). Code passing a text on keeps formula and runs values with
   `text/label-text`, never `str`; text schemas use `text/label-text-schema`; a label value is an options map only by
-  `label/label-options?`. Log ticks: scale `:formatter :power-math` (`e^{k}` for base e).
+  `label/label-options?`. Log ticks: scale `:formatter :power-math` (`e^{k}` for base e). Data values may be formula or
+  runs values (`rows/valid-value?`), and so may function `:f` labels. They are categorical levels like strings: bands,
+  ordinal scales, strip levels, facets. Where levels are sorted (aesthetic scales, facets, groups - `rows/sorted-levels`,
+  `rows/level-sort-key`), a formula sorts by its source (`text/source-text`) among strings; a `"$a$"` string and
+  `(plot/math "a")` stay two levels. Level texts keep the value: legends, facet strips and hierarchy labels through
+  `text/label-text`, band ticks through `scale.position` tick labels, 3D levels through `label/name-text`.
 - Text drawn over a fill takes its colour from its text role through `draw/text-color` (role `:color` `:contrast` -
   black or white by the fill; never a hard-coded contrast colour), so a theme colour always wins.
 

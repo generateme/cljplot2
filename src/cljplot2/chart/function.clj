@@ -10,6 +10,7 @@
     `:domain`: a mapped `:function` is declared categorical ([[categorical-labels]]), so numeric labels get ordinal
     scales - the plot's scale of that aesthetic, shared with the other charts (numeric data of another chart on it
     then needs few distinct values).
+    A label may be a `plot/math` or `plot/runs` value; legends draw it typeset.
     Without a mapping every function takes the theme style.
   * `:domain [lo hi]` (`:f`) - numbers or `java.time` values; without it the plot's explicit x domain, else the x
     scale's domain at drawing (the chart then adds no extents). On a temporal domain or a `:datetime` x scale `f`
@@ -83,7 +84,7 @@
                      "should be a function, a non-empty vector of functions or of [label function] pairs, or a non-empty map label -> function"
                      {:cljplot2/type-name "functions"
                       :cljplot2/type-plural "functions"
-                      :cljplot2/type-meaning "One function, or several with labels: a vector of functions (labelled 0, 1, ...), a vector of `[label function]` pairs, or a map from label to function, e.g. `[[\"sin\" m/sin] [\"cos\" m/cos]]`."}))
+                      :cljplot2/type-meaning "One function, or several with labels: a vector of functions (labelled 0, 1, ...), a vector of `[label function]` pairs, or a map from label to function, e.g. `[[\"sin\" m/sin] [\"cos\" m/cos]]`. A label may be a `plot/math` or `plot/runs` value."}))
 
 (defn- span-value?
   "Tests whether a value can end a sampled span.

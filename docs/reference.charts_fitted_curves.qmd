@@ -323,6 +323,26 @@ curve, a model or a reference shape.
 :::
 
 
+A label may be a formula: here `plot/math` labels name the Chebyshev polynomials in the legend.
+
+
+::: {.sourceClojure}
+```clojure
+(plot/render-image {:charts [(chart/function {:f [[(plot/math "T_2") #(- (* 2 % %) 1)]
+                                                  [(plot/math "T_3") #(- (* 4 % % %) (* 3 %))]
+                                                  [(plot/math "T_4") #(+ (* 8 % % % %) (* -8 % %) 1)]]
+                                              :domain [-1 1]
+                                              :mapping {:color :function}})]}
+                   {:width 600 :height 320})
+```
+:::
+
+
+::: {.clay-image}
+![](reference.charts_fitted_curves_files/image7.png)
+:::
+
+
 
 ### Curve
 
@@ -353,7 +373,7 @@ mapping:
 
 
 ::: {.clay-image}
-![](reference.charts_fitted_curves_files/image7.png)
+![](reference.charts_fitted_curves_files/image8.png)
 :::
 
 
@@ -383,7 +403,7 @@ These options handle a `nil` or non-finite result of a function:
 
 
 ::: {.clay-image}
-![](reference.charts_fitted_curves_files/image8.png)
+![](reference.charts_fitted_curves_files/image9.png)
 :::
 
 
@@ -415,7 +435,7 @@ quantiles keep the axis readable, all samples stretch it, `:y-limits` sets it:
 
 
 ::: {.clay-image}
-![](reference.charts_fitted_curves_files/image9.png)
+![](reference.charts_fitted_curves_files/image10.png)
 :::
 
 
@@ -432,7 +452,7 @@ With no padding on x the curve meets the panel's sides; a quarter of the span on
 
 
 ::: {.clay-image}
-![](reference.charts_fitted_curves_files/image10.png)
+![](reference.charts_fitted_curves_files/image11.png)
 :::
 
 

@@ -321,7 +321,7 @@
   (let [scored (keep (fn [l] (when-let [s (schema/finite-double (score l))] [l s])) levels)
         ordered (map first (sort-by second (if descending? #(compare %2 %1) compare) scored))
         unscored (remove (set (map first scored)) levels)]
-    (into (vec ordered) (try (sort unscored) (catch ClassCastException _ unscored)))))
+    (into (vec ordered) (try (sort-by data/level-sort-key unscored) (catch ClassCastException _ unscored)))))
 
 (defn order-by-rows
   "Orders levels by a statistic of their rows: the `:order-by` / `:descending` of facet and categorical position scales.

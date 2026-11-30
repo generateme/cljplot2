@@ -73,12 +73,12 @@
   - `domain-index` (map): level key (see [[cljplot2.scale.aesthetic/level-key]]) -> its index in an explicit order; `nil` - natural order.
   - `v`: the value.
 
-  Returns `[0 index]` for a value of the order (values outside it after the indexed ones), `[1 v]` without an order, `[2 nil]` for NA - last."
+  Returns `[0 index]` for a value of the order (values outside it after the indexed ones), `[1 key]` without an order (the value's [[cljplot2.data.rows/level-sort-key]] - formula values by their source), `[2 nil]` for NA - last."
   [domain-index v]
   (cond
     (nil? v) [2 nil]
     domain-index [0 (get domain-index (aesthetic/level-key v) Long/MAX_VALUE)]
-    :else [1 v]))
+    :else [1 (data/level-sort-key v)]))
 
 (defn ordered-keys
   "Orders group keys dimension by dimension.

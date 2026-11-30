@@ -17,6 +17,7 @@
             [fastmath.vector :as v]
             [cljplot2.scale.aesthetic :as aesthetic]
             [cljplot2.data.rows :as data]
+            [cljplot2.data.text :as text]
             [cljplot2.schema :as schema])
   (:import [fastmath.vector Vec4]))
 
@@ -315,13 +316,13 @@
   - `node` (map): the node.
   - `info` (map): the node's description (see [[node-info]]).
 
-  Returns the label as text; `nil` for no label - also for an unnamed node and for `nil` or empty results."
+  Returns the label as text - a formula or runs value as it is, any other value as a string (see [[cljplot2.data.text/label-text]]); `nil` for no label - also for an unnamed node and for `nil` or empty results."
   [labels node info]
   (when (some? (:name node))
     (let [t (cond (fn? labels) (labels info)
                   labels (:name node))]
       (when (and (some? t) (not= "" t))
-        (str t)))))
+        (text/label-text t)))))
 
 ;; sequences
 

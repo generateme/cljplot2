@@ -344,7 +344,7 @@
                {:kind :colorbar :title legend-title :scale {:kind :linear :domain [0.0 1.0]} :ticks [0.0]
                 :labels [provisional-tick-label]}
                {:kind :legend :title legend-title :charts []
-                :entries (mapv (fn [value] {:label (str value) :attributes {}})
+                :entries (mapv (fn [value] {:label (text/label-text value) :attributes {}})
                                (if (#{:linear :binned} kind) [provisional-tick-label] values))}))))))
 
 ;; content

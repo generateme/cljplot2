@@ -5,7 +5,7 @@
 
   - `{:kind :numeric :min a :max b}` (doubles)
   - `{:kind :temporal :min a :max b}` (`java.time` values)
-  - `{:kind :categorical :values [v ...]}` (strings / keywords / ordered levels, distinct, in order of first appearance)
+  - `{:kind :categorical :values [v ...]}` (strings / keywords / formula or runs values / ordered levels, distinct, in order of first appearance)
 
   Functions:
 
@@ -13,12 +13,13 @@
   - rows and accessors: [[rows]], [[row-accessor]], [[as-coordinates]], [[weight]]
   - time: [[temporal?]], [[period-start]], [[x-key]], [[key->x]], [[->local-date-time]], [[local-date-time->like]]
   - scale domains (`[nil nil]` - no domain, `[lo nil]` / `[nil hi]` - partial): [[given-domain]], [[partial-domain?]], [[full-domain]], [[partial-domain-problem]], [[completed-domain]]
-  - values and extents: [[valid-value?]], [[ordered-level?]] (the marker interface `OrderedLevel`), [[finite-numbers]], [[transformed-numbers]], [[finite-point?]], [[extent]], [[value-extent]] (with the distinct values, at most [[max-levels]]), [[sorted-levels]], [[merge-extents]]
+  - values and extents: [[valid-value?]], [[ordered-level?]] (the marker interface `OrderedLevel`), [[finite-numbers]], [[transformed-numbers]], [[finite-point?]], [[extent]], [[value-extent]] (with the distinct values, at most [[max-levels]]), [[level-sort-key]], [[sorted-levels]], [[merge-extents]]
 
   Checks and helpers: [[check-mapped!]] (with the message [[no-valid-values]]), [[fail-mapping!]], [[sortable?]], [[invalid-count]], [[widened-range]], [[padding-stats]], [[zero-padding]]."
   (:require [fastmath.core :as m]
             [fastmath.vector :as v]
             [cljplot2.data.accessor :as accessor]
+            [cljplot2.data.text :as text]
             [cljplot2.schema :as schema])
   (:import [fastmath.vector Vec2]
            [java.time Instant LocalDate LocalDateTime LocalTime OffsetDateTime Year YearMonth ZonedDateTime ZoneOffset]))
@@ -470,11 +471,12 @@
 
   - `v`: any value.
 
-  Returns true for a finite number, a string, a keyword, a `java.time` value or a level with a natural order ([[ordered-level?]], e.g. an interval); false for NaN, infinite numbers, `nil` and other values."
+  Returns true for a finite number, a string, a keyword, a `java.time` value, a formula or runs value ([[cljplot2.data.text/formula-text?]]) or a level with a natural order ([[ordered-level?]], e.g. an interval); false for NaN, infinite numbers, `nil` and other values."
   [v]
   (cond
     (number? v) (schema/finite? v)
     (or (string? v) (keyword? v) (temporal? v)) true
+    (text/formula-text? v) true
     :else (ordered-level? v)))
 
 (defn invalid-count
@@ -630,7 +632,7 @@
   (when (seq vs)
     (let [kinds (set (map value-kind vs))]
       (when (m/> (count kinds) 1)
-        (schema/fail! "Mapped values must be all numbers, all strings/keywords/intervals or all java.time values."
+        (schema/fail! "Mapped values must be all numbers, all categories (strings, keywords, formula values, intervals) or all java.time values."
                  {:key :mapping :in [:mapping k] :kinds kinds}))
       (case (first kinds)
         :numeric {:kind :numeric :min (v/mn vs) :max (v/mx vs)}
@@ -673,6 +675,19 @@
   (when-let [e (extent k vs)]
     (capped-values e vs)))
 
+(defn level-sort-key
+  "Gives the key a categorical level sorts by.
+
+  Parameters:
+
+  - `v`: a level.
+
+  Returns the source of a formula or runs value ([[cljplot2.data.text/source-text]], e.g. `$T_2$`), so it sorts among strings; any other value as it is.
+
+  See also [[sorted-levels]]."
+  [v]
+  (if (text/formula-text? v) (text/source-text v) v))
+
 (defn sorted-levels
   "Sorts the distinct values of a dimension into levels.
 
@@ -682,11 +697,11 @@
   - `values` (collection): the values.
   - `error-key` (keyword): `:key` of the error.
 
-  Returns a vector of the distinct values sorted (numbers ascending, strings lexicographic, ...).
+  Returns a vector of the distinct values sorted (numbers ascending, strings lexicographic, ...). Formula and runs values sort by their source among strings ([[level-sort-key]]); a string and a formula value with the same source stay two levels, in first-appearance order.
 
-  Throws `ex-info {:key error-key :in [:mapping k]}` when they aren't mutually comparable."
+  Throws `ex-info {:key error-key :in [:mapping k]}` when they aren't mutually comparable (e.g. strings and keywords)."
   [k values error-key]
-  (try (vec (sort (distinct values)))
+  (try (vec (sort-by level-sort-key (distinct values)))
        (catch ClassCastException _
          (schema/fail! "Values must be mutually comparable to be sorted (or give an explicit :domain)."
                   {:key error-key :in [:mapping k]}))))
