@@ -38,8 +38,9 @@
 ;; ## Domain colouring
 
 ;; `field/domain-color` returns a `:pixel-color` function for `chart/field` that colours a complex function by domain
-;; colouring: the hue is the argument of f(x + iy), the brightness its magnitude wrapped into [0 1] and raised to
-;; `:gamma`, in a hue-first colour space. Use it to see the zeros, poles and phase of a complex function.
+;; colouring: the hue is the argument of f(x + iy) (red for positive reals, counterclockwise round the hue circle),
+;; the brightness its magnitude wrapped into [0 1] and raised to `:gamma`, in a hue-first colour space. Use it to see
+;; the zeros, poles and phase of a complex function.
 
 (nu/argument-list #'field/domain-color)
 

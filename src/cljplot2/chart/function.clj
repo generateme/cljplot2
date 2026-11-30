@@ -65,6 +65,18 @@
 
 ;; schema
 
+(defn- callable?
+  "Tests whether `v` is a function to sample: any `IFn` except collections, keywords and symbols (which are `IFn`
+  too), so a polynomial object or another callable type counts, a vector or a map doesn't.
+
+  Parameters:
+
+  - `v`: any value.
+
+  Returns a boolean."
+  [v]
+  (and (ifn? v) (not (coll? v)) (not (keyword? v)) (not (symbol? v))))
+
 (defn- labelled-pair?
   "Tests whether a value is a `[label function]` pair.
 
@@ -72,19 +84,19 @@
 
   - `p`: any value.
 
-  Returns a truthy value for a two-element vector whose second element is a function."
+  Returns a truthy value for a two-element vector whose second element is a function ([[callable?]])."
   [p]
-  (and (vector? p) (m/== 2 (count p)) (fn? (second p))))
+  (and (vector? p) (m/== 2 (count p)) (callable? (second p))))
 
 (def functions-schema
   "Schema of `:f` / `:parametric`: a function, a non-empty vector of functions or of `[label function]` pairs, or a non-empty map label -> function."
   (schema/named-type ::functions
-                     #(or (fn? %) (and (vector? %) (seq %) (or (every? fn? %) (every? labelled-pair? %)))
-                          (and (map? %) (seq %) (every? fn? (vals %))))
+                     #(or (callable? %) (and (vector? %) (seq %) (or (every? callable? %) (every? labelled-pair? %)))
+                          (and (map? %) (seq %) (every? callable? (vals %))))
                      "should be a function, a non-empty vector of functions or of [label function] pairs, or a non-empty map label -> function"
                      {:cljplot2/type-name "functions"
                       :cljplot2/type-plural "functions"
-                      :cljplot2/type-meaning "One function, or several with labels: a vector of functions (labelled 0, 1, ...), a vector of `[label function]` pairs, or a map from label to function, e.g. `[[\"sin\" m/sin] [\"cos\" m/cos]]`. A label may be a `plot/math` or `plot/runs` value."}))
+                      :cljplot2/type-meaning "One function, or several with labels: a vector of functions (labelled 0, 1, ...), a vector of `[label function]` pairs, or a map from label to function, e.g. `[[\"sin\" m/sin] [\"cos\" m/cos]]`. A label may be a `plot/math` or `plot/runs` value. A function is anything callable except collections, keywords and symbols, e.g. a fastmath polynomial object."}))
 
 (defn- span-value?
   "Tests whether a value can end a sampled span.
@@ -251,7 +263,7 @@
   Returns a vector of `[label f]`: a single function labelled 0, vector functions by their index, pairs and map entries as given."
   [fs]
   (cond
-    (fn? fs) [[0 fs]]
+    (callable? fs) [[0 fs]]
     (map? fs) (vec fs)
     (every? labelled-pair? fs) (vec fs)
     :else (vec (map-indexed vector fs))))

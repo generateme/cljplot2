@@ -504,7 +504,7 @@
   #{:HSI :HSB :HSV :HSL :HCL :HWB})
 
 (defn- complex-color
-  "Gives the colour of a complex number by domain colouring (old cljplot).
+  "Gives the colour of a complex number by domain colouring.
 
   Parameters:
 
@@ -513,14 +513,17 @@
   - `z` (`Vec2`): the complex number.
   - `gamma` (double): a positive exponent the wrapped magnitude is raised to; below 1 it raises the third channel, above 1 it lowers it, 1 keeps it.
 
-  Returns the colour: hue - arg z, the third channel - the wrapped |z| raised to `gamma`, the second - 3/4 to full along it; a non-finite argument counts as 0, a non-finite wrapped magnitude (a pole, or a zero under `:log2` and `:log10`) as 1."
+  Returns the colour: hue - arg z measured from the positive real axis (0 - red, `pi/2`, `pi`, `3pi/2` round the hue circle), the third channel - the wrapped |z| raised to `gamma`, the second - 3/4 to full along it; a non-finite argument counts as 0, a non-finite wrapped magnitude (a pole, or a zero under `:log2` and `:log10`) as 1."
   [from-space method ^Vec2 z ^double gamma]
   (let [raw-angle (cx/arg z)
-        angle (if (m/valid-double? raw-angle) raw-angle 0.0)
+        ;; arg in [-pi, pi] to [0, 2pi): the positive real axis has hue 0 (red)
+        angle (cond (not (m/valid-double? raw-angle)) 0.0
+                    (m/neg? raw-angle) (m/+ raw-angle m/TWO_PI)
+                    :else raw-angle)
         wrapped (wrap method (cx/abs z))
         bright (m/pow (if (m/valid-double? wrapped) wrapped 1.0) gamma)
         b (m/* 255.0 bright)]
-    (from-space (c/color (m/norm angle m/-PI m/PI 0.0 255.0) (m/- 255.0 (m// (m/- 255.0 b) 4.0)) b))))
+    (from-space (c/color (m/norm angle 0.0 m/TWO_PI 0.0 255.0) (m/- 255.0 (m// (m/- 255.0 b) 4.0)) b))))
 
 (def ^:private domain-color-options
   "Options of [[domain-color]]."
@@ -540,7 +543,7 @@
                             :default 0.2
                             :cljplot2/example 1.0}
                     schema/finite-pos)
-   (schema/optional :colorspace {:description "The hue-first colour space the function builds the colours in. With `:wrap :log2+` and `:gamma 1`, `:HSB` matches old cljplot's default and `:HSI` its example."
+   (schema/optional :colorspace {:description "The hue-first colour space the function builds the colours in."
                                  :default :HSB
                                  :cljplot2/value-meanings {:HSI "Hue, saturation, intensity." :HSB "Hue, saturation, brightness."
                                                            :HSV "Hue, saturation, value." :HSL "Hue, saturation, lightness."
@@ -553,9 +556,9 @@
   Parameters:
 
   - `f` (function): a complex function `Vec2` -> `Vec2` of `fastmath.complex`, e.g. `cx/log`.
-  - `options` (map): `:wrap` - how the magnitude is wrapped for the brightness (default `:log2`, see [[wrap]]); `:gamma` - a positive finite exponent the wrapped magnitude is raised to (default `0.2`; `1` keeps it); `:colorspace` - one of [[hue-colorspaces]] (default `:HSB`; with `:wrap :log2+` and `:gamma 1`, `:HSB` gives old cljplot's default and `:HSI` its example).
+  - `options` (map): `:wrap` - how the magnitude is wrapped for the brightness (default `:log2`, see [[wrap]]); `:gamma` - a positive finite exponent the wrapped magnitude is raised to (default `0.2`; `1` keeps it); `:colorspace` - one of [[hue-colorspaces]] (default `:HSB`).
 
-  Returns a function of a point `[x y]` giving the colour of `f(x + iy)`: hue - its argument, the third channel (brightness, or blackness in `:HWB`) - its wrapped magnitude raised to `:gamma`. Zeros and poles get a colour.
+  Returns a function of a point `[x y]` giving the colour of `f(x + iy)`: hue - its argument (positive reals red, then counterclockwise through the hue circle), the third channel (brightness, or blackness in `:HWB`) - its wrapped magnitude raised to `:gamma`. Zeros and poles get a colour.
 
   Throws `ex-info` for bad options ([[domain-color-options]])."
   {:cljplot2/api true

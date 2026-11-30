@@ -55,11 +55,14 @@
   (testing "an integer :gamma reads as the double"
     (is (= ((field/domain-color identity {:gamma 1}) point) ((field/domain-color identity {:gamma 1.0}) point)))
     (is (= ((field/domain-color identity {:gamma 2}) point) ((field/domain-color identity {:gamma 2.0}) point))))
-  (testing ":HSI with :wrap :log2+ and :gamma 1 gives the colours of the first default (old cljplot's example)"
-    (is (= (c/to-color [14.248959277767629 165.65057667832318 327.10268824128354 255.0])
+  (testing ":HSI with :wrap :log2+ and :gamma 1 keeps its colours (hue 0 on the positive real axis)"
+    (is (= (c/to-color [320.4733484609759 172.27991645863082 14.248959277767629 255.0])
            (c/to-color ((field/domain-color identity {:colorspace :HSI :wrap :log2+ :gamma 1.0}) [0.5 0.3]))))
-    (is (= (c/to-color [98.24530004422213 7.107299335094821 561.8599611160525 255.0])
-           (c/to-color ((field/domain-color cx/log {:colorspace :HSI :wrap :log2+ :gamma 1.0}) [-2.0 1.5]))))))
+    (is (= (c/to-color [301.1508864181492 358.9543747421254 7.107299335094821 255.0])
+           (c/to-color ((field/domain-color cx/log {:colorspace :HSI :wrap :log2+ :gamma 1.0}) [-2.0 1.5])))))
+  (testing "hue: the argument from the positive real axis, 0 (red) there, a quarter of the circle per right angle"
+    (doseq [[point hue] [[[1.5 0.0] 0.0] [[0.0 1.5] 63.75] [[-1.5 0.0] 127.5] [[0.0 -1.5] 191.25]]]
+      (is (near? hue (first (c/to-HSB* ((field/domain-color identity {:gamma 1.0}) point)))) (str point)))))
 
 (deftest gamma-per-wrap-and-space-test
   (testing "every wrap: the brightness is its wrapped value raised to :gamma (|z| 1.5 lies inside each band)"
