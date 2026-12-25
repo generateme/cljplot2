@@ -10,7 +10,8 @@
   font's default Regular instance - for every style), the fallback of text shapes (see [[cljplot2.graphics.shape]]).
   A bundled name wins over an installed family of the same name, so plots render alike on every platform.
 
-  Functions and vars: [[font-styles]], [[bundled-fonts]], [[default-font]], [[fallback-font]], [[known-font?]], [[resolve-font]], [[glyph-height]]."
+  Functions and vars: [[font-styles]], [[bundled-fonts]], [[default-font]], [[fallback-font]], [[known-font?]],
+  [[resolve-font]], [[glyph-height]]."
   (:require [clojure.java.io :as io]
             [clojure2d.core :as c2d]
             [fastmath.core :as m]

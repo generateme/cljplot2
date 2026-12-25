@@ -319,7 +319,7 @@
    :color {:description "The text colour." :cljplot2/example :red
            :cljplot2/value-meanings {:contrast "Black or white, whichever reads better on what is behind: the text's own `:background` box, a chart's fill under its labels, else the plot background."}
            :cljplot2/form-meanings {::schema/solid-color "This colour, e.g. `:black`."}}
-   :inset {:description "The space in pixels between the text and its box's edge on every side." :cljplot2/example 8 :cljplot2/example-context {:background :yellow}}
+   :inset {:description "The space in pixels between the text and its box's edge on every side. A plot title over panels has none left and right, unless it has a `:background`." :cljplot2/example 8 :cljplot2/example-context {:background :yellow}}
    :align {:description "The placement `[horizontal vertical]` of the text in its box; the horizontal part also aligns its lines. Label maps take it, the text chart doesn't." :cljplot2/no-example true}
    :background {:description "The colour of a box behind the text." :cljplot2/example :yellow
                 :cljplot2/value-meanings {:none "No box."}

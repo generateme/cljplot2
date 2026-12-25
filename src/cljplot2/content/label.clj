@@ -12,11 +12,12 @@
   is kept, any other value is converted with `str`; it is split into lines at line breaks (LF or CRLF); `nil` or the
   empty string is empty (zero size). Formulas - formula values and, with the style's `:dollar-math` on (the
   default), dollar pairs in the text (see [[cljplot2.data.text]]) - are typeset in the style's colour, bold for a
-  bold font style (see [[cljplot2.graphics.latex]]), at the style's size times a scale that makes their letters as
-  tall as the font's: the geometric mean of the scales matching its `x` and its `H`; a line with formulas has its baseline at the largest
-  ascent of its runs and its height from the largest ascent plus the largest descent (the font's line height at
-  least). A formula that doesn't parse is an error keyed `:text`.
-  Natural size is the text block rounded up plus the `:inset` on every side; rotation `90`/`270` swaps width and height.
+  bold font style (see [[cljplot2.graphics.latex]]), at the style's size times a scale that brings their letters
+  close to the font's height: the geometric mean of the scales matching its `x` and its `H`; a line with formulas has
+  its baseline at the largest ascent of its runs and its height from the largest ascent plus the largest descent (the
+  font's line height at least). A formula that doesn't parse is an error keyed `:text`.
+  Natural size is the text block rounded up plus the `:inset` on every side (none left and right of a `:flush` label, see
+  below); rotation `90`/`270` swaps width and height.
   Internally (axis tick labels, theme `[:axis k :label-rotation]`) any angle is drawn: the natural size is then the
   rounded-up bounding box of the rotated text frame, the text rotated about the box centre.
   Drawing clips the text to the item box (intersected with any outer clip). A style `:background` fills the text
@@ -121,9 +122,9 @@
   - `theme` (map): the merged theme.
   - `content` (map): the label content.
 
-  Returns `{:lines :formulas :bold :rotation :h-align :v-align :inset :side-inset :color :background :font}` - the role's style
-  with the label's inline overrides, the font resolved (see [[cljplot2.graphics.font/resolve-font]]), the colour
-  resolved against the label's own `:background` box, or the plot backdrop without one; `:lines` - vectors of runs (see [[cljplot2.data.text/text-lines]]),
+  Returns `{:lines :formulas :bold :rotation :h-align :v-align :inset :side-inset :color :background :font}` - the
+  role's style with the label's inline overrides, the font resolved (see [[cljplot2.graphics.font/resolve-font]]), the
+  colour resolved against the label's own `:background` box, or the plot backdrop without one; `:lines` - vectors of runs (see [[cljplot2.data.text/text-lines]]),
   `:formulas` - truthy when a run is a formula, `:bold` - true for a bold font style, `:inset` - the space above and
   below the text, `:side-inset` - left and right of it (the inset, 0 for a `:flush` label, see the namespace doc)."
   [theme content]
@@ -194,7 +195,8 @@
 (defn- formula-scale
   "Gives how many times larger than a text a formula beside it is typeset.
 
-  No scale matches both the lowercase and the capital letters of two fonts: this one, the geometric mean of the scales matching each, leaves the lowercase letters too low by the factor the capitals are too tall by.
+  No scale matches both the lowercase and the capital letters of two fonts: this one, the geometric mean of the scales
+  matching each, leaves the lowercase letters too low by the factor the capitals are too tall by.
 
   Parameters:
 
@@ -308,7 +310,8 @@
   [(m/+ (m/ceil block-width) (m/* 2.0 side-inset)) (m/+ (m/ceil block-height) (m/* 2.0 inset))])
 
 (defn text-frame
-  "Gives the unrotated size of a label's text frame: the text block rounded up plus the `:inset` on every side.
+  "Gives the unrotated size of a label's text frame: the text block rounded up plus the `:inset` on every side (none
+  left and right of a `:flush` label, see the namespace doc).
 
   Parameters:
 
@@ -494,7 +497,8 @@
   - `length` (double): pixels along the text.
   - `env` (map): `:canvas` (a canvas in graphics context; its font changes), `:theme`.
 
-  Returns `content` with `:size` - its size scaled down and rounded down, then lowered by a point while the label (its inset doesn't shrink) is still too long, at least the least size."
+  Returns `content` with `:size` - its size scaled down and rounded down, then lowered by a point while the label (its
+  inset doesn't shrink) is still too long, at least the least size."
   [content ^double natural ^double length env]
   (let [{:keys [^double size min-size]} (theme/text-style (:theme env) content)
         least (m/min size (double (or min-size size)))]
@@ -513,7 +517,8 @@
   - `length` (double): pixels along the text.
   - `env` (map): `:canvas` (a canvas in graphics context; its font changes), `:theme`.
 
-  Returns `content` with a wrapped `:text`, each line into at most [[max-wrapped-lines]], its dollars read; a word longer than the length stays whole."
+  Returns `content` with a wrapped `:text`, each line into at most [[max-wrapped-lines]], its dollars read; a word longer
+  than the length stays whole."
   [content ^double length env]
   (let [{:keys [lines formulas]} (label-spec (:theme env) content)
         fits? (fn [c] (m/<= (along-text c env) length))]

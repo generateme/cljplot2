@@ -111,7 +111,9 @@
   Parameters:
 
   - `text` (string): the text.
-  - `font`: a font name or `java.awt.Font` (see [[cljplot2.graphics.font/resolve-font]]); a text it lacks characters of is drawn in [[cljplot2.graphics.font/fallback-font]] when that font shows them; characters neither shows come from the bundled emoji font.
+  - `font`: a font name or `java.awt.Font` (see [[cljplot2.graphics.font/resolve-font]]);
+    a text it lacks characters of is drawn in [[cljplot2.graphics.font/fallback-font]] when that font shows them;
+    characters neither shows come from the bundled emoji font.
 
   Returns the outline shape (empty for an empty text)."
   ^Shape [text font]

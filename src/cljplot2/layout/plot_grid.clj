@@ -48,11 +48,12 @@
   `:title` uses the `:title` text role, `:x` and `:y` the `:axis-title` role; `:y` is rotated 270 by default.
   The label `:kind` can't be overridden. The plot title spans the main panels - the panel column, or the first to the
   last of a faceted plot, without the axes, the outer margins and the legend - and its aligned text starts and ends at
-  their edges (a title with a `:background` keeps its inset); over a custom grid or an arrangement it spans all of it.
+  their edges (a title with a `:background` keeps its inset); over a custom grid or an arrangement it spans all of it
+  and keeps its inset.
   A title longer than that is shrunk down to its text role's `:min-size` (`:title` 10 points in the default theme),
-  then wrapped, then cut (label content `:fit :shrink-first`). An axis title longer than its panels (the width under them, the height
-  beside them - one title spanning all facet panels) is fitted to them: wrapped at word boundaries (each line into at
-  most 3, the title track grows), then shrunk down to its text role's `:min-size` (`:axis-title` 8 points in the
+  then wrapped, then cut (label content `:fit :shrink-first`). An axis title longer than its panels (the
+  width under them, the height beside them - one title spanning all facet panels) is fitted to them: wrapped at word
+  boundaries (each line into at most 3, the title track grows), then shrunk down to its text role's `:min-size` (`:axis-title` 8 points in the
   default theme), then cut with an ellipsis (label content `:fit true`, see [[cljplot2.content.label/fitted-label]];
   always on - a clipped title is a defect); a title that fits is drawn as given. A title rotated across its own
   track (a y title with `:rotation 0`, an x title with `:rotation 90`) isn't fitted.
@@ -106,7 +107,7 @@
 (def ^:private plot-labels
   "Plot label key -> content defaults, its card texts (description, default text, example) and, for a label with a grid item (`:title`, `:x`, `:y`), the item id and placement, in item order. `:z` titles a 3D frame, the aesthetic keys the legends."
   [[:title {:id :title :defaults {:role :title :fit :shrink-first} :column :panel :row :title
-            :description "The plot title, in the text role `:title`, aligned to the edges of the panels, or of the whole figure for `:arrange` and `:custom-grid`; a title too long for them is shrunk, wrapped, then cut." :default-doc "None." :example "Walks"}]
+            :description "The plot title, in the text role `:title`, over the panels, its text flush with their edges, or over the whole grid of `:arrange` and `:custom-grid`, where it keeps its inset; a title too long for its room is shrunk, wrapped, then cut." :default-doc "None." :example "Walks"}]
    [:x {:id :x-title :defaults {:role :axis-title :fit true} :column :panel :row :x-title
         :description "The x axis title, in the text role `:axis-title`; a title too long for its axis is wrapped, shrunk, then cut. A 3D plot draws it on its frame instead."
         :default-doc "The title the first chart suggesting one gives (histogram, density, bar ...), else the name of the first keyword accessor a chart other than rule, text or rect maps to the axis, left out when space is short; none for a function, an undrawn axis or a polar plot. A 3D plot takes its first 3D chart's." :example "time"}]
@@ -184,7 +185,8 @@
   Parameters:
 
   - `labels` (map): the plot's `:labels` (see the namespace doc); a `nil` or `:none` label adds no item.
-  - `spans` (map): label key -> `{:column :row}` overriding the single-panel placement, and `:flush` - true for a title over panels: its text has no inset left and right (see [[cljplot2.content.label]]).
+  - `spans` (map): label key -> `{:column :row}` overriding the single-panel placement, and `:flush` - true
+    for a title over panels: its text has no inset left and right (see [[cljplot2.content.label]]).
 
   Returns a sequence of items `{:id :column :row :content}`, content kind `:label` (`:z` and the aesthetics' titles have no item)."
   [labels spans]
