@@ -78,17 +78,17 @@
 (deftest frame-margins-test
   (let [plain (margins {})]
     (testing "titles along their edges keep one thickness on the left, right and bottom; the top takes none"
-      (is (= {:top 12.0 :right 35.0 :bottom 35.0 :left 35.0} plain))
-      (is (= {:top 12.0 :right 57.0 :bottom 57.0 :left 57.0} (margins {:x "x"})))
-      (is (= {:top 12.0 :right 57.0 :bottom 57.0 :left 57.0} (margins {:x "x" :y "y" :z "z"}))))
+      (is (= {:top 12.5 :right 30.0 :bottom 30.0 :left 30.0} plain))
+      (is (= {:top 12.5 :right 53.0 :bottom 53.0 :left 53.0} (margins {:x "x"})))
+      (is (= {:top 12.5 :right 53.0 :bottom 53.0 :left 53.0} (margins {:x "x" :y "y" :z "z"}))))
     (testing "turned x / y titles: left and right take the turned width, the bottom its height"
-      (is (= {:top 12.0 :right 57.0 :bottom 260.0 :left 57.0} (margins {:x {:text long-title :rotation 90}})))
-      (is (= {:top 12.0 :right 260.0 :bottom 57.0 :left 260.0} (margins {:y {:text long-title :rotation 0}})))
-      (is (= {:top 12.0 :right 57.0 :bottom 260.0 :left 57.0} (margins {:y {:text long-title :rotation 90}}))))
+      (is (= {:top 12.5 :right 53.0 :bottom 321.0 :left 53.0} (margins {:x {:text long-title :rotation 90}})))
+      (is (= {:top 12.5 :right 321.0 :bottom 53.0 :left 321.0} (margins {:y {:text long-title :rotation 0}})))
+      (is (= {:top 12.5 :right 53.0 :bottom 321.0 :left 53.0} (margins {:y {:text long-title :rotation 90}}))))
     (testing "a turned z title takes only the left"
       (let [m (margins {:z {:text long-title :rotation 45}})]
-        (is (= 35.0 (:right m) (:bottom m)))
-        (is (< 200.0 (:left m) 230.0))))
+        (is (= 30.0 (:right m) (:bottom m)))
+        (is (< 238.0 (:left m) 268.0))))
     (testing "a turned z title only on the left, by its extent across that edge"
       (let [vertical (margins {:z {:text long-title :rotation 90}})
             horizontal (margins {:z {:text long-title :rotation 0}})]
@@ -113,16 +113,16 @@
   (let [p (fn [labels] {:data cube :mapping {:x :x :y :y :z :z} :charts [(chart/cloud)] :labels labels})
         space (fn [q size] (select-keys (error #(plot/build q size)) [:key :axis :required :available :cause]))]
     (testing "a box without room is a space error at build, in the plot's pixels"
-      (is (= {:key :width :axis :columns :required 338 :available 250 :cause :track-space}
+      (is (= {:key :width :axis :columns :required 395 :available 250 :cause :track-space}
              (space (p {:z {:text long-title :rotation 0}}) {:width 250 :height 250})))
-      (is (map? (plot/build (p {:z {:text long-title :rotation 0}}) {:width 338 :height 250})) "the required size fits")
-      (is (= {:key :height :axis :rows :required 293 :available 250 :cause :track-space}
+      (is (map? (plot/build (p {:z {:text long-title :rotation 0}}) {:width 395 :height 250})) "the required size fits")
+      (is (= {:key :height :axis :rows :required 354 :available 250 :cause :track-space}
              (space (p {:x {:text long-title :rotation 90}}) {:width 250 :height 250}))))
     (testing "the message names the 3D frame and reads as the plot's space errors"
-      (is (= "Invalid input: Not enough space: the 3D frame (axes, tick labels, titles) needs 338 px of width, 250 px given"
+      (is (= "Invalid input: Not enough space: the 3D frame (axes, tick labels, titles) needs 395 px of width, 250 px given"
              (try (plot/build (p {:z {:text long-title :rotation 0}}) {:width 250 :height 250}) "" (catch Exception e (ex-message e))))))
     (testing "not caused by titles: a tiny 3D plot"
-      (is (= {:key :width :axis :columns :required 135 :available 90 :cause :track-space} (space (p {}) {:width 90 :height 90}))))
+      (is (= {:key :width :axis :columns :required 127 :available 90 :cause :track-space} (space (p {}) {:width 90 :height 90}))))
     (testing "facets: the first panel too small"
       (is (= :width (:key (error #(plot/build (assoc (p {:z {:text long-title :rotation 0}})
                                                       :data (map (fn [r] (assoc r :f (if (zero? (:x r)) "a" "b"))) cube)
@@ -171,12 +171,12 @@
   (testing "a plot too small even without titles throws the original error"
     (let [e (error #(plot/build scatter-plot {:width 30 :height 30}))]
       (is (= :width (:key e)))
-      (is (= 85 (:required e)) "the requirement with titles")))
+      (is (= 78 (:required e)) "the requirement with titles")))
   (testing "titles that fit stay"
     (is (every? (items scatter-plot {:width 400 :height 300}) [:x-title :y-title])))
   (testing "facets and arrange sub-plots give way too"
     (is (= #{:y-title} (titles (assoc scatter-plot :data [{:a 1 :b 2 :f "p"} {:a 2 :b 3 :f "q"}] :mapping {:x :a :y :b :facet :f})
-                               {:width 160 :height 70})))
+                               {:width 160 :height 80})))
     (let [b (plot/build (plot/arrange [scatter-plot scatter-plot] {:columns 2}) {:width 220 :height 80})]
       (is (= [#{:y-title} #{:y-title}] (mapv (fn [k] (set (filter #{:x-title :y-title} (map :id (get-in b [:subplots k :grid :items])))))
                                             (sort (keys (:subplots b))))))))

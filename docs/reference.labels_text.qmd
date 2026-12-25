@@ -154,7 +154,7 @@ column its mapping names by a keyword, left out when the plot is too small for i
 
 
 ```{=html}
-<dl class="options"><div class="option-card"><dt><code>:title</code><span class="option-default">Default: None.</span></dt><dd><div class="option-example"><code>{:labels {:title "Walks"}}</code></div><div class="option-text">The plot title above the panels, in the text role <code>:title</code>.<ul><li><code>:none</code> – No title, not even one a chart or a scale gives.</li><li><span>label map</span> – The text with its role, rotation and text style keys (Label maps).</li><li><span>any value</span> – A text: any value as <code>str</code>, or a <code>plot/math</code> or <code>plot/runs</code> value.</li></ul></div></dd></div><div class="option-card"><dt><code>:x</code><span class="option-default">Default: The title the first chart suggesting one gives (histogram, density, bar ...), else the name of the first keyword accessor a chart other than rule, text or rect maps to the axis, left out when space is short; none for a function, an undrawn axis or a polar plot. A 3D plot takes its first 3D chart's.</span></dt><dd><div class="option-example"><code>{:labels {:x "time"}}</code></div><div class="option-text">The x axis title, in the text role <code>:axis-title</code>; a title too long for its axis is wrapped, shrunk, then cut. A 3D plot draws it on its frame instead.<ul><li><code>:none</code> – No title, not even one a chart or a scale gives.</li><li><span>label map</span> – The text with its role, rotation and text style keys (Label maps).</li><li><span>any value</span> – A text: any value as <code>str</code>, or a <code>plot/math</code> or <code>plot/runs</code> value.</li></ul></div></dd></div><div class="option-card"><dt><code>:y</code><span class="option-default">Default: The title the first chart suggesting one gives (histogram, density, bar ...), else the name of the first keyword accessor a chart other than rule, text or rect maps to the axis, left out when space is short; none for a function, an undrawn axis or a polar plot. A 3D plot takes its first 3D chart's.</span></dt><dd><div class="option-example"><code>{:labels {:y "value"}}</code></div><div class="option-text">The y axis title, in the text role <code>:axis-title</code> turned 270 degrees; a title too long for the panels' height is wrapped, shrunk, then cut. A 3D plot draws it on its frame instead.<ul><li><code>:none</code> – No title, not even one a chart or a scale gives.</li><li><span>label map</span> – The text with its role, rotation and text style keys (Label maps).</li><li><span>any value</span> – A text: any value as <code>str</code>, or a <code>plot/math</code> or <code>plot/runs</code> value.</li></ul></div></dd></div><div class="option-card"><dt><code>:z</code><span class="option-default">Default: The first 3D chart's title: <code>Count</code> for a binned cloud, <code>Density</code> for a density surface, else the name of its keyword accessor.</span></dt><dd><div class="option-example"><code>{:labels {:z "height"}}</code></div><div class="option-text">The z axis title of a 3D plot, drawn on its frame in the text role <code>:axis-title</code>.<ul><li><code>:none</code> – No title, not even one a chart or a scale gives.</li><li><span>label map</span> – The text with its role, rotation and text style keys (Label maps).</li><li><span>any value</span> – A text: any value as <code>str</code>, or a <code>plot/math</code> or <code>plot/runs</code> value.</li></ul></div></dd></div><div class="option-card"><dt><code>:color</code><span class="option-default">Default: The <code>:color</code> scale's <code>:title</code>, else the title of a chart that computes <code>:color</code>, else the name of a keyword accessor; none for a function.</span></dt><dd><div class="option-example"><code>{:labels {:color "species"}}</code></div><div class="option-text">The title of the <code>:color</code> legend, in the text role <code>:legend-title</code>; it wins over the scale's <code>:title</code>.<ul><li><code>:none</code> – No title, not even one a chart or a scale gives.</li><li><span>label map</span> – The text with its role, rotation and text style keys (Label maps).</li><li><span>any value</span> – A text: any value as <code>str</code>, or a <code>plot/math</code> or <code>plot/runs</code> value.</li></ul></div></dd></div><div class="option-card"><dt><code>:shape</code><span class="option-default">Default: The <code>:shape</code> scale's <code>:title</code>, else the title of a chart that computes <code>:shape</code>, else the name of a keyword accessor; none for a function.</span></dt><dd><div class="option-example"><code>{:labels {:shape "kind"}}</code></div><div class="option-text">The title of the <code>:shape</code> legend, in the text role <code>:legend-title</code>; it wins over the scale's <code>:title</code>.<ul><li><code>:none</code> – No title, not even one a chart or a scale gives.</li><li><span>label map</span> – The text with its role, rotation and text style keys (Label maps).</li><li><span>any value</span> – A text: any value as <code>str</code>, or a <code>plot/math</code> or <code>plot/runs</code> value.</li></ul></div></dd></div><div class="option-card"><dt><code>:size</code><span class="option-default">Default: The <code>:size</code> scale's <code>:title</code>, else the title of a chart that computes <code>:size</code>, else the name of a keyword accessor; none for a function.</span></dt><dd><div class="option-example"><code>{:labels {:size "weight"}}</code></div><div class="option-text">The title of the <code>:size</code> legend, in the text role <code>:legend-title</code>; it wins over the scale's <code>:title</code>.<ul><li><code>:none</code> – No title, not even one a chart or a scale gives.</li><li><span>label map</span> – The text with its role, rotation and text style keys (Label maps).</li><li><span>any value</span> – A text: any value as <code>str</code>, or a <code>plot/math</code> or <code>plot/runs</code> value.</li></ul></div></dd></div><div class="option-card"><dt><code>:dash</code><span class="option-default">Default: The <code>:dash</code> scale's <code>:title</code>, else the title of a chart that computes <code>:dash</code>, else the name of a keyword accessor; none for a function.</span></dt><dd><div class="option-example"><code>{:labels {:dash "series"}}</code></div><div class="option-text">The title of the <code>:dash</code> legend, in the text role <code>:legend-title</code>; it wins over the scale's <code>:title</code>.<ul><li><code>:none</code> – No title, not even one a chart or a scale gives.</li><li><span>label map</span> – The text with its role, rotation and text style keys (Label maps).</li><li><span>any value</span> – A text: any value as <code>str</code>, or a <code>plot/math</code> or <code>plot/runs</code> value.</li></ul></div></dd></div><div class="option-card"><dt><code>:pattern</code><span class="option-default">Default: The <code>:pattern</code> scale's <code>:title</code>, else the title of a chart that computes <code>:pattern</code>, else the name of a keyword accessor; none for a function.</span></dt><dd><div class="option-example"><code>{:labels {:pattern "group"}}</code></div><div class="option-text">The title of the <code>:pattern</code> legend, in the text role <code>:legend-title</code>; it wins over the scale's <code>:title</code>.<ul><li><code>:none</code> – No title, not even one a chart or a scale gives.</li><li><span>label map</span> – The text with its role, rotation and text style keys (Label maps).</li><li><span>any value</span> – A text: any value as <code>str</code>, or a <code>plot/math</code> or <code>plot/runs</code> value.</li></ul></div></dd></div></dl>
+<dl class="options"><div class="option-card"><dt><code>:title</code><span class="option-default">Default: None.</span></dt><dd><div class="option-example"><code>{:labels {:title "Walks"}}</code></div><div class="option-text">The plot title, in the text role <code>:title</code>, aligned to the edges of the panels, or of the whole figure for <code>:arrange</code> and <code>:custom-grid</code>; a title too long for them is shrunk, wrapped, then cut.<ul><li><code>:none</code> – No title, not even one a chart or a scale gives.</li><li><span>label map</span> – The text with its role, rotation and text style keys (Label maps).</li><li><span>any value</span> – A text: any value as <code>str</code>, or a <code>plot/math</code> or <code>plot/runs</code> value.</li></ul></div></dd></div><div class="option-card"><dt><code>:x</code><span class="option-default">Default: The title the first chart suggesting one gives (histogram, density, bar ...), else the name of the first keyword accessor a chart other than rule, text or rect maps to the axis, left out when space is short; none for a function, an undrawn axis or a polar plot. A 3D plot takes its first 3D chart's.</span></dt><dd><div class="option-example"><code>{:labels {:x "time"}}</code></div><div class="option-text">The x axis title, in the text role <code>:axis-title</code>; a title too long for its axis is wrapped, shrunk, then cut. A 3D plot draws it on its frame instead.<ul><li><code>:none</code> – No title, not even one a chart or a scale gives.</li><li><span>label map</span> – The text with its role, rotation and text style keys (Label maps).</li><li><span>any value</span> – A text: any value as <code>str</code>, or a <code>plot/math</code> or <code>plot/runs</code> value.</li></ul></div></dd></div><div class="option-card"><dt><code>:y</code><span class="option-default">Default: The title the first chart suggesting one gives (histogram, density, bar ...), else the name of the first keyword accessor a chart other than rule, text or rect maps to the axis, left out when space is short; none for a function, an undrawn axis or a polar plot. A 3D plot takes its first 3D chart's.</span></dt><dd><div class="option-example"><code>{:labels {:y "value"}}</code></div><div class="option-text">The y axis title, in the text role <code>:axis-title</code> turned 270 degrees; a title too long for the panels' height is wrapped, shrunk, then cut. A 3D plot draws it on its frame instead.<ul><li><code>:none</code> – No title, not even one a chart or a scale gives.</li><li><span>label map</span> – The text with its role, rotation and text style keys (Label maps).</li><li><span>any value</span> – A text: any value as <code>str</code>, or a <code>plot/math</code> or <code>plot/runs</code> value.</li></ul></div></dd></div><div class="option-card"><dt><code>:z</code><span class="option-default">Default: The first 3D chart's title: <code>Count</code> for a binned cloud, <code>Density</code> for a density surface, else the name of its keyword accessor.</span></dt><dd><div class="option-example"><code>{:labels {:z "height"}}</code></div><div class="option-text">The z axis title of a 3D plot, drawn on its frame in the text role <code>:axis-title</code>.<ul><li><code>:none</code> – No title, not even one a chart or a scale gives.</li><li><span>label map</span> – The text with its role, rotation and text style keys (Label maps).</li><li><span>any value</span> – A text: any value as <code>str</code>, or a <code>plot/math</code> or <code>plot/runs</code> value.</li></ul></div></dd></div><div class="option-card"><dt><code>:color</code><span class="option-default">Default: The <code>:color</code> scale's <code>:title</code>, else the title of a chart that computes <code>:color</code>, else the name of a keyword accessor; none for a function.</span></dt><dd><div class="option-example"><code>{:labels {:color "species"}}</code></div><div class="option-text">The title of the <code>:color</code> legend, in the text role <code>:legend-title</code>; it wins over the scale's <code>:title</code>.<ul><li><code>:none</code> – No title, not even one a chart or a scale gives.</li><li><span>label map</span> – The text with its role, rotation and text style keys (Label maps).</li><li><span>any value</span> – A text: any value as <code>str</code>, or a <code>plot/math</code> or <code>plot/runs</code> value.</li></ul></div></dd></div><div class="option-card"><dt><code>:shape</code><span class="option-default">Default: The <code>:shape</code> scale's <code>:title</code>, else the title of a chart that computes <code>:shape</code>, else the name of a keyword accessor; none for a function.</span></dt><dd><div class="option-example"><code>{:labels {:shape "kind"}}</code></div><div class="option-text">The title of the <code>:shape</code> legend, in the text role <code>:legend-title</code>; it wins over the scale's <code>:title</code>.<ul><li><code>:none</code> – No title, not even one a chart or a scale gives.</li><li><span>label map</span> – The text with its role, rotation and text style keys (Label maps).</li><li><span>any value</span> – A text: any value as <code>str</code>, or a <code>plot/math</code> or <code>plot/runs</code> value.</li></ul></div></dd></div><div class="option-card"><dt><code>:size</code><span class="option-default">Default: The <code>:size</code> scale's <code>:title</code>, else the title of a chart that computes <code>:size</code>, else the name of a keyword accessor; none for a function.</span></dt><dd><div class="option-example"><code>{:labels {:size "weight"}}</code></div><div class="option-text">The title of the <code>:size</code> legend, in the text role <code>:legend-title</code>; it wins over the scale's <code>:title</code>.<ul><li><code>:none</code> – No title, not even one a chart or a scale gives.</li><li><span>label map</span> – The text with its role, rotation and text style keys (Label maps).</li><li><span>any value</span> – A text: any value as <code>str</code>, or a <code>plot/math</code> or <code>plot/runs</code> value.</li></ul></div></dd></div><div class="option-card"><dt><code>:dash</code><span class="option-default">Default: The <code>:dash</code> scale's <code>:title</code>, else the title of a chart that computes <code>:dash</code>, else the name of a keyword accessor; none for a function.</span></dt><dd><div class="option-example"><code>{:labels {:dash "series"}}</code></div><div class="option-text">The title of the <code>:dash</code> legend, in the text role <code>:legend-title</code>; it wins over the scale's <code>:title</code>.<ul><li><code>:none</code> – No title, not even one a chart or a scale gives.</li><li><span>label map</span> – The text with its role, rotation and text style keys (Label maps).</li><li><span>any value</span> – A text: any value as <code>str</code>, or a <code>plot/math</code> or <code>plot/runs</code> value.</li></ul></div></dd></div><div class="option-card"><dt><code>:pattern</code><span class="option-default">Default: The <code>:pattern</code> scale's <code>:title</code>, else the title of a chart that computes <code>:pattern</code>, else the name of a keyword accessor; none for a function.</span></dt><dd><div class="option-example"><code>{:labels {:pattern "group"}}</code></div><div class="option-text">The title of the <code>:pattern</code> legend, in the text role <code>:legend-title</code>; it wins over the scale's <code>:title</code>.<ul><li><code>:none</code> – No title, not even one a chart or a scale gives.</li><li><span>label map</span> – The text with its role, rotation and text style keys (Label maps).</li><li><span>any value</span> – A text: any value as <code>str</code>, or a <code>plot/math</code> or <code>plot/runs</code> value.</li></ul></div></dd></div></dl>
 ```
 
 
@@ -253,6 +253,39 @@ style for this label only:
 
 
 
+## Plot titles
+
+The plot title spans the panels - from the first panel's left edge to the last one's right edge, without the axes,
+the legend and the margin charts - and `:align` places its text there: centred by default, on the left from the axis
+line, on the right to the panel's edge. A title with a `:background` keeps its `:inset`. Over `plot/arrange` and
+`:custom-grid` the title spans the whole figure.
+
+A title too long for the panels is drawn smaller down to the `:title` text role's `:min-size` (10 points by
+default), then wrapped, then cut with an ellipsis. The plots below draw a title on the left, one shrunk and one
+wrapped:
+
+
+::: {.sourceClojure}
+```clojure
+(plot/render-image (plot/arrange (for [title [{:text "On the left" :align [:left :middle]}
+                                              "A title a little too long for the panel"
+                                              "A title too long for one line of the panel even at the least size"]]
+                                   {:data iris
+                                    :mapping {:x :sepal-length :y :sepal-width}
+                                    :charts [(chart/scatter)]
+                                    :labels {:title title}})
+                                 {:columns 3})
+                   {:width 800 :height 250})
+```
+:::
+
+
+::: {.clay-image}
+![](reference.labels_text_files/image4.png)
+:::
+
+
+
 ## Long axis titles
 
 An axis title longer than its panels - the width under them, the height beside them; one title spans all facet
@@ -288,7 +321,7 @@ cut (`:min-size 10`):
 
 
 ::: {.clay-image}
-![](reference.labels_text_files/image4.png)
+![](reference.labels_text_files/image5.png)
 :::
 
 
@@ -316,16 +349,16 @@ in panel units:
 
 
 ::: {.clay-image}
-![](reference.labels_text_files/image5.png)
+![](reference.labels_text_files/image6.png)
 :::
 
 
 
 ## Formulas
 
-Any text can hold LaTeX formulas, typeset at the text's size and colour (bold in a bold role): `plot/math` is one
-formula, `plot/runs` puts text and formulas on one baseline, and in strings `$...$` is a formula. The scale
-formatter `:power-math` writes log ticks as typeset powers.
+Any text can hold LaTeX formulas, typeset in the text's colour (bold in a bold role) and scaled so their letters
+look as tall as the text's font: `plot/math` is one formula, `plot/runs` puts text and formulas on one baseline, and
+in strings `$...$` is a formula. The scale formatter `:power-math` writes log ticks as typeset powers.
 
 The plot below puts formulas in the title, the axis titles, the tick labels, the legend and a text chart:
 
@@ -347,7 +380,7 @@ The plot below puts formulas in the title, the axis titles, the tick labels, the
 
 
 ::: {.clay-image}
-![](reference.labels_text_files/image6.png)
+![](reference.labels_text_files/image7.png)
 :::
 
 
@@ -375,7 +408,7 @@ dollar literal, as on the right - strips, value labels, a rotated two-line title
 
 
 ::: {.clay-image}
-![](reference.labels_text_files/image7.png)
+![](reference.labels_text_files/image8.png)
 :::
 
 
@@ -385,7 +418,7 @@ dollar literal, as on the right - strips, value labels, a rotated two-line title
 `font/resolve-font` turns a family name, a style (`:plain`, `:bold`, `:italic`, `:bold-italic`) and a size in points
 into the `java.awt.Font` drawn; use it to see which font a name gives or to hand a text style a font object, since
 a style's `:font` takes a family name or a `java.awt.Font`. Bundled families
-(`"DejaVu Sans Mono"` - the default theme's font, `"Noto Emoji"`) win over installed ones, so plots render alike on
+(`"Lato"` - the default theme's font, `"DejaVu Sans Mono"`, `"Noto Emoji"`) win over installed ones, so plots render alike on
 every platform; installed and logical families (`"Serif"`, `"SansSerif"` ...) work too, an unknown name throws
 `{:key :font}`.
 
@@ -398,7 +431,7 @@ every platform; installed and logical families (`"Serif"`, `"SansSerif"` ...) wo
 
 ::: {.sourceClojure}
 ```clojure
-(font/resolve-font "DejaVu Sans Mono" :bold 14)
+(font/resolve-font "Lato" :bold 14)
 ```
 :::
 
@@ -406,7 +439,7 @@ every platform; installed and logical families (`"Serif"`, `"SansSerif"` ...) wo
 
 ::: {.printedClojure}
 ```clojure
-#object[java.awt.Font 0x2c0b52b2 "java.awt.Font[family=DejaVu Sans Mono,name=DejaVu Sans Mono Bold,style=plain,size=14]"]
+#object[java.awt.Font 0x4db79a2b "java.awt.Font[family=Lato,name=Lato Bold,style=plain,size=14]"]
 
 ```
 :::
@@ -423,7 +456,7 @@ every platform; installed and logical families (`"Serif"`, `"SansSerif"` ...) wo
 
 ::: {.printedClojure}
 ```clojure
-#object[java.awt.Font 0x78e8603a "java.awt.Font[family=Serif,name=Serif,style=italic,size=12]"]
+#object[java.awt.Font 0x64ea40b6 "java.awt.Font[family=Serif,name=Serif,style=italic,size=12]"]
 
 ```
 :::
@@ -446,7 +479,7 @@ A resolved font (here a bundled bold face) in a label, and a logical family by n
 
 
 ::: {.clay-image}
-![](reference.labels_text_files/image8.png)
+![](reference.labels_text_files/image9.png)
 :::
 
 

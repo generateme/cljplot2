@@ -4,14 +4,15 @@
   Formulas use JLaTeXMath's own fonts (Computer Modern, in the library jar). Its GPL-only Greek and Cyrillic font jars
   are excluded: Greek letters work in math (commands such as alpha after a backslash, or Unicode letters), not in text
   mode (the text command); Cyrillic letters are rejected. Formulas are set in TeX's text style (as an inline formula in
-  a paragraph) at the label's font size and in its colour, bold (the boldsymbol command) for a bold font style;
-  colour commands inside a formula (textcolor, fgcolor) keep theirs. At the same size the capital height of a formula
-  is 0.94 of the default font's (DejaVu Sans Mono) and 0.96 of Roboto's, so formulas take no scale of their own.
+  a paragraph) at the size given and in the label's colour, bold (the boldsymbol command) for a bold font style;
+  colour commands inside a formula (textcolor, fgcolor) keep theirs. At one size Computer Modern's letters are smaller than
+  most text fonts' ([[x-height]], [[capital-height]]), so labels typeset formulas larger than their text, by their font
+  (see [[cljplot2.content.label]]).
 
   This namespace draws through the library's Java2D boxes: clojure2d has no function for them (the one drawing
   interop kept outside clojure2d on purpose).
 
-  Functions: [[typeset]], [[draw-typeset!]], [[problem]]."
+  Functions and vars: [[typeset]], [[draw-typeset!]], [[problem]], [[x-height]], [[capital-height]]."
   (:require [clojure2d.core :as c2d]
             [clojure2d.protocols :as pr]
             [fastmath.core :as m]
@@ -22,6 +23,14 @@
 
 (set! *warn-on-reflection* true)
 (set! *unchecked-math* :warn-on-boxed)
+
+(def ^{:const true :tag 'double} x-height
+  "The height of a formula's upright `x` as a fraction of its size."
+  0.4306)
+
+(def ^{:const true :tag 'double} capital-height
+  "The height of a formula's upright `H` as a fraction of its size."
+  0.6833)
 
 (def ^{:private true :const true :tag 'long} typeset-cache-limit
   "Most typeset formulas kept (a formula at one size and weight is one entry)."

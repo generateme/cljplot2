@@ -103,7 +103,7 @@
           c (plot/render mp {:width 600 :height 300})]
       (is (not-any? #(= 0xffff0000 (bit-or 0xff000000 (argb c % 150))) (range x (+ x w))) "no red in the second cell")))
   (testing ":debug recurses"
-    (is (some? (plot/render (plot/arrange [p1 (plot/arrange [p1 p2])]) {:width 600 :height 400 :debug true})))))
+    (is (some? (plot/render (plot/arrange [p1 (plot/arrange [p1 p2])]) {:width 600 :height 420 :debug true})))))
 
 ;; 4.x arrange, title
 

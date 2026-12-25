@@ -20,8 +20,8 @@
   * `{:path d}` - SVG path data (e.g. `M0 0 L10 0 L5 8 Z`), filled with the color, outlined like a filled shape
   * `{:text t}` - a text outline (e.g. an emoji) filled with the color, `$...$` kept literal (shapes draw no
     formulas); `:font` (default [[*text-font*]] - the plot
-    theme's annotation font while a plot draws), characters it lacks from the bundled monochrome Noto Emoji (see
-    [[cljplot2.graphics.font]])
+    theme's annotation font while a plot draws), a text it can't show in the bundled DejaVu Sans Mono when that
+    can, other characters from the bundled monochrome Noto Emoji (see [[cljplot2.graphics.font]])
   * `{:svg source}` - an SVG file path, classpath resource or URL (string, `java.io.File`, `java.net.URL`), in its own
     colors; transcoded once per source and pixel size (see [[svg-image]])
   * `{:image img}` - a `BufferedImage` or clojure2d image, in its own colors
@@ -37,7 +37,7 @@
             [cljplot2.error :as error]
             [cljplot2.graphics.font :as font])
   (:import [fastmath.vector Vec2 Vec3]
-           [java.awt Shape]
+           [java.awt Font Shape]
            [java.awt.image BufferedImage]
            [java.io File]
            [java.net URL]))
@@ -92,22 +92,40 @@
   "Point size text outlines are built at (scaled to the shape size when drawn)."
   100.0)
 
+(defn- shows?
+  "Tests whether every character of a text has a glyph in one of some fonts.
+
+  Parameters:
+
+  - `text` (string): the text.
+  - `fonts` (sequence of `java.awt.Font`): the fonts.
+
+  Returns true when each character is in some font (also for an empty text), else false."
+  [^String text fonts]
+  (every? (fn [code-point] (some (fn [^Font font] (.canDisplay font (int code-point))) fonts))
+          (iterator-seq (.iterator (.codePoints text)))))
+
 (defn- text-outline
   "Gives the java.awt outline of a text, at [[text-font-size]] points.
 
   Parameters:
 
   - `text` (string): the text.
-  - `font`: a font name or `java.awt.Font` (see [[cljplot2.graphics.font/resolve-font]]); characters it lacks come from the bundled emoji font.
+  - `font`: a font name or `java.awt.Font` (see [[cljplot2.graphics.font/resolve-font]]); a text it lacks characters of is drawn in [[cljplot2.graphics.font/fallback-font]] when that font shows them; characters neither shows come from the bundled emoji font.
 
   Returns the outline shape (empty for an empty text)."
   ^Shape [text font]
-  (sh/text-outline (font/resolve-font font :plain text-font-size) text (font/resolve-font "Noto Emoji" :plain text-font-size)))
+  (let [[own _ emoji :as fonts] (map #(font/resolve-font % :plain text-font-size) [font font/fallback-font "Noto Emoji"])
+        candidates (take 2 fonts)]
+    (sh/text-outline (or (some #(when (shows? text [%]) %) candidates)
+                         (some #(when (shows? text [% emoji]) %) candidates)
+                         own)
+                     text emoji)))
 
 (def ^:dynamic *text-font*
   "Font of a text shape without `:font`: the default theme's annotation font; while a plot draws, its theme's
   `[:text :annotation :font]` (bound by [[cljplot2.render]])."
-  "DejaVu Sans Mono")
+  font/default-font)
 
 (def ^{:private true :const true :tag 'long} outline-cache-limit
   "Unit outlines [[outlines]] keeps."

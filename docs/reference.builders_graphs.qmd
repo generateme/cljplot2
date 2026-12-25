@@ -500,8 +500,8 @@ flows. Use it to follow quantities through stages.
 
 These options colour the nodes and the flow bands, set the bands' opacity and write the node names. The plot below
 draws the UK energy flows of a 2050 scenario, bands in their source's colour (the default). A node name too long for
-its room shrinks down to the `:min-size` of the text role `:sankey-label` (here the farm wastes before
-Bio-conversion); a name overlapping that of a larger node is left out:
+its room shrinks down to the `:min-size` of the text role `:sankey-label` (here "UK land
+based bioenergy" before Bio-conversion); a name overlapping that of a larger node is left out:
 
 
 ```{=html}

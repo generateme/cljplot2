@@ -97,6 +97,27 @@
                              :y {:text "sepal width [cm]" :font-style :italic}}}
                    {:width 600 :height 350})
 
+;; ## Plot titles
+
+;; The plot title spans the panels - from the first panel's left edge to the last one's right edge, without the axes,
+;; the legend and the margin charts - and `:align` places its text there: centred by default, on the left from the axis
+;; line, on the right to the panel's edge. A title with a `:background` keeps its `:inset`. Over `plot/arrange` and
+;; `:custom-grid` the title spans the whole figure.
+
+;; A title too long for the panels is drawn smaller down to the `:title` text role's `:min-size` (10 points by
+;; default), then wrapped, then cut with an ellipsis. The plots below draw a title on the left, one shrunk and one
+;; wrapped:
+
+(plot/render-image (plot/arrange (for [title [{:text "On the left" :align [:left :middle]}
+                                              "A title a little too long for the panel"
+                                              "A title too long for one line of the panel even at the least size"]]
+                                   {:data iris
+                                    :mapping {:x :sepal-length :y :sepal-width}
+                                    :charts [(chart/scatter)]
+                                    :labels {:title title}})
+                                 {:columns 3})
+                   {:width 800 :height 250})
+
 ;; ## Long axis titles
 
 ;; An axis title longer than its panels - the width under them, the height beside them; one title spans all facet
@@ -143,9 +164,9 @@
 
 ;; ## Formulas
 
-;; Any text can hold LaTeX formulas, typeset at the text's size and colour (bold in a bold role): `plot/math` is one
-;; formula, `plot/runs` puts text and formulas on one baseline, and in strings `$...$` is a formula. The scale
-;; formatter `:power-math` writes log ticks as typeset powers.
+;; Any text can hold LaTeX formulas, typeset in the text's colour (bold in a bold role) and scaled so their letters
+;; look as tall as the text's font: `plot/math` is one formula, `plot/runs` puts text and formulas on one baseline, and
+;; in strings `$...$` is a formula. The scale formatter `:power-math` writes log ticks as typeset powers.
 
 ;; The plot below puts formulas in the title, the axis titles, the tick labels, the legend and a text chart:
 
@@ -182,13 +203,13 @@
 ;; `font/resolve-font` turns a family name, a style (`:plain`, `:bold`, `:italic`, `:bold-italic`) and a size in points
 ;; into the `java.awt.Font` drawn; use it to see which font a name gives or to hand a text style a font object, since
 ;; a style's `:font` takes a family name or a `java.awt.Font`. Bundled families
-;; (`"DejaVu Sans Mono"` - the default theme's font, `"Noto Emoji"`) win over installed ones, so plots render alike on
+;; (`"Lato"` - the default theme's font, `"DejaVu Sans Mono"`, `"Noto Emoji"`) win over installed ones, so plots render alike on
 ;; every platform; installed and logical families (`"Serif"`, `"SansSerif"` ...) work too, an unknown name throws
 ;; `{:key :font}`.
 
 (nu/argument-list #'font/resolve-font)
 
-(font/resolve-font "DejaVu Sans Mono" :bold 14)
+(font/resolve-font "Lato" :bold 14)
 
 (font/resolve-font "Serif" :italic 12)
 

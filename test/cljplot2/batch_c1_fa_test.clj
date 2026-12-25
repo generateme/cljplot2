@@ -89,7 +89,7 @@
       (is (< 150.0 (mean (map first ps)) 250.0) "in the middle")))
   (testing "f 0 and 1: the panel's ends"
     (let [at (fn [f] (mean (map second (red-pixels {:data dots :mapping {:x :v} :theme red-theme
-                                                     :charts [(chart/dotplot) (chart/text {:x [:panel 0.5] :y [:panel f] :text "x"
+                                                     :charts [(chart/dotplot) (chart/text {:x [:panel 0.5] :y [:panel f] :text "H"
                                                                                            :anchor [:center :middle]})]}))))]
       (is (> (at 0.0) (at 1.0)))))
   (testing "flipped: y runs horizontally"

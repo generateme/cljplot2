@@ -139,8 +139,8 @@
                    {:width 700 :height 280})
 
 ;; When a strip's text doesn't fit, the library shrinks it down to the `:strip` role's `:min-size` and then cuts it
-;; with an ellipsis. In the plots below the first two row names fit; the third is cut later at the default 7 points
-;; (left) than at 9 (right):
+;; with an ellipsis. In the plots below the first two row names fit; the third fits at the default least size of 7
+;; points (left) and is cut at 9 (right):
 
 (plot/render-image (plot/arrange (for [min-size [7 9]]
                                    (assoc iris-plot

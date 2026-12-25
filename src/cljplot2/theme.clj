@@ -13,11 +13,12 @@
   - `:palette` - aesthetic defaults, see [[cljplot2.scale.aesthetic]]: `:color` (palette name or colours; default [[default-palette]] - 14 colours checked for colour vision deficiencies), `:gradient` (colours or palette name; `:k2` reversed), `:shape` (shape sequence), `:size` (`[min max]` pixels), `:dash` (dash sequence: the [[cljplot2.schema/dash-styles]] names, adjacent styles far apart), `:pattern` (pattern sequence: the [[cljplot2.schema/pattern-styles]] names without `:solid`), `:na` (colour of NA values).
   - `:legend` - `:gap` (pixels between key and label and between legends), `:key-size` (key box side, pixels), `:fill`, `:border-color`, `:border-width`, colour bar `:bar-length` (`:stretch` - over the space left, or a number, clamped to it), `:bar-width` (`nil` - `:key-size`), `:bar-ticks` (tick count unless the scale's `:ticks` gives one), `:bar-tick-length` and `:bar-tick-width` (pixels; width 0 - no tick lines), `:min-key-line-width` (least pixel width of line marks in keys, see [[key-line-style]]); text roles `:legend-title` and `:legend-label`.
   - `:chart` - per chart kind styles, each checked against its chart's style schema: `:scatter`, `:histogram`, `:density`, `:line`, `:ecdf` ([[default-color]], the palette's first colour, with cljplot's alphas: scatter 180, stripplot 100, rug 100), `:treemap` (`:gap`, `:stroke-color`, `:stroke-width`), `:partition` (`:stroke-color`, `:stroke-width`), `:pack` (`:gap`, `:stroke-color`, `:stroke-width`), `:waffle` (`:gap`, `:cell-shape`, outlines), `:cloud` (the point style; `:line-width` - spikes and lines; `:projection-alpha-factor`, `:band-alpha-factor` - alpha factors of projected points and density bands), `:venn` (`:alpha`, outlines, `:label-gap` - pixels between a circle and its set name), `:tile` / `:bin2d` (`:cell`, `:cell-scale`, `:stroke-color`, `:stroke-width`, `:alpha-factor`; tile `:size-key-fill` - a size legend key without a colour), `:field` (`:alpha-factor`), `:contour` (`:color`, `:line-width`, `:dash`, `:alpha-factor`), `:correlation` (`:color`, `:stroke-color`, `:stroke-width`), `:pairwise` (`:color`), strip charts `:box`, `:violin`, `:stripplot`, `:beeswarm`, `:dotplot`, `:rug`, `:extent`, `:bar`, annotations `:rule`, `:rect`, `:function`, bands `:ribbon`, `:smooth` (band `:alpha` 0.3), `:segment`, `:polygon`, probability plots `:qq` / `:pp` (scatter's point style, `:line-width`), `:image` (no style), `:candlestick` (green up, red down), `:parallel` (radar `:fill` `:alpha` 0.25); line and function `:bridge` - the style of bridges over gaps (`:alpha-factor` multiplies the line alpha, optional `:line-width`, `:dash`); line `:alpha` - opacity of `:fill :color` and stacked areas. Entries that aren't kinds are named styles (see [[named-styles]], [[chart-style]]).
-  - `:text` - a text role (`:title`, `:strip`, ..., `:contour-label` - contour level labels, `:annotation` - text charts and strip n labels, see [[text-roles]]) -> a text style: `:font` (font family name or `java.awt.Font`, see [[cljplot2.graphics.font/resolve-font]]), `:size` (points), `:font-style` (`:plain`, `:bold`, `:italic` or `:bold-italic`), `:color` (any clojure2d colour), `:inset` (pixels between the text and its box edge on every side), `:align` (`[h v]` placement of the text in its box; optional, default `[:center :middle]`, see [[cljplot2.content.label]]), `:background` (a colour, alpha allowed, filling the label's box; optional, default none, `:none` - none: for labels charts place at a point - text chart, tile values ... - the text plus `:inset`; for layout labels - titles, axis titles, strips, legend labels - the whole item box), `:min-size` (optional: the least size in points a text too long for its room shrinks to - axis titles, strips, text charts with `:x-span`, builder labels; a role without it doesn't shrink; see [[cljplot2.content.label/fitted-label]]), `:dollar-math` (optional: `false` keeps every `$` of its texts literal; default on - `$...$` pairs are LaTeX formulas, see [[cljplot2.data.text]]).
+  - `:text` - a text role (`:title`, `:strip`, ..., `:contour-label` - contour level labels, `:annotation` - text charts and strip n labels, see [[text-roles]]) -> a text style: `:font` (font family name or `java.awt.Font`, see [[cljplot2.graphics.font/resolve-font]]), `:size` (points), `:font-style` (`:plain`, `:bold`, `:italic` or `:bold-italic`), `:color` (any clojure2d colour), `:inset` (pixels between the text and its box edge on every side), `:align` (`[h v]` placement of the text in its box; optional, default `[:center :middle]`, see [[cljplot2.content.label]]), `:background` (a colour, alpha allowed, filling the label's box; optional, default none, `:none` - none: for labels charts place at a point - text chart, tile values ... - the text plus `:inset`; for layout labels - titles, axis titles, strips, legend labels - the whole item box), `:min-size` (optional: the least size in points a text too long for its room shrinks to - plot and axis titles, strips, text charts with `:x-span`, builder labels; a role without it doesn't shrink; see [[cljplot2.content.label/fitted-label]]), `:dollar-math` (optional: `false` keeps every `$` of its texts literal; default on - `$...$` pairs are LaTeX formulas, see [[cljplot2.data.text]]).
 
   Functions and vars: [[default-theme]], [[default-palette]], [[default-color]], [[plot-theme]], [[deep-merge]], [[none?]]; chart styles [[chart-style]], [[resolved-style]], [[key-style]], [[key-line-style]], [[named-styles]], [[theme-style-entries]]; text [[text-style]], [[style-keys]], [[text-roles]], [[text-style-schema]], [[text-style-overrides]]; validation [[theme-schema]], [[errors]]."
   (:require [clojure2d.color :as c]
             [fastmath.core :as m]
+            [cljplot2.graphics.font :as font]
             [cljplot2.scale.aesthetic :as aesthetic]
             [cljplot2.schema :as schema]))
 
@@ -70,6 +71,36 @@
   "The colour of marks without a colour mapping: the first colour of [[default-palette]], so an ungrouped chart and the first group look alike. Chart styles add their alphas to it."
   (first default-palette))
 
+;; styles several entries of the default theme share
+
+(def ^:private solid-pattern
+  "The fill pattern of filled charts: none, a pattern given without a colour drawn darker than the fill."
+  {:pattern :solid :pattern-color :darker})
+
+(def ^:private point-style
+  "The style of charts drawing translucent points."
+  {:size 6 :color (c/set-alpha default-color 180) :stroke-color :none :stroke-width 1 :shape \O})
+
+(def ^:private default-axis
+  "The style both axes share: all but `:tick-spacing`."
+  {:line-color :black :line-width 1 :tick-color :black :tick-length 6 :tick-width 1
+   :label-gap 2 :tick-label-gap 3 :label-rotation 0 :minor-tick-length 3 :tick-label {}})
+
+(def ^:private base-text-style
+  "The text style a role of the default theme has unless it gives its own; only keys every role has."
+  {:font font/default-font :font-style :plain :color :black :inset 2 :align centered})
+
+(defn- text-role
+  "Gives a text role's style: [[base-text-style]] with the role's own keys over it.
+
+  Parameters:
+
+  - `style` (map): the role's `:size` and the keys that differ from the base.
+
+  Returns the full text style."
+  [style]
+  (merge base-text-style style))
+
 (def default-theme
   "The default theme in old cljplot style with a palette checked for colour vision deficiencies (see [[default-palette]]): a light lavender-gray background, 10 px margin, panels without fill and border; every key of [[theme-schema]] has a value (see the namespace doc for the keys)."
   {:plot {:background (c/color 236 236 243) :margin 10}
@@ -92,26 +123,21 @@
    :legend {:gap 5 :key-size 14 :fill :none :border-color :none :border-width 1 :bar-length :stretch :bar-width nil
             :bar-ticks 5 :bar-tick-length 3 :bar-tick-width 1 :min-key-line-width 2}
    :frame-3d {:hidden-edge-dash [3 3]}
-   :chart {:scatter {:size 6 :color (c/set-alpha default-color 180) :stroke-color :none :stroke-width 1 :shape \O}
-           :cloud {:size 6 :color (c/set-alpha default-color 180) :stroke-color :none :stroke-width 1 :line-width 1 :shape \O :projection-alpha-factor 0.35 :band-alpha-factor 0.15}
+   :chart {:scatter point-style
+           :cloud (assoc point-style :line-width 1 :projection-alpha-factor 0.35 :band-alpha-factor 0.15)
            :surface {:stroke-color (c/gray 60) :stroke-width 0.5}
-           :histogram {:color default-color :stroke-color :darker :stroke-width 1 :alpha 0.6 :zero-line-color :black
-                       :pattern :solid :pattern-color :darker
-                       :zero-line-width 1}
-           :bar {:color default-color :stroke-color :darker :stroke-width 1 :alpha 0.6 :zero-line-color :black
-                 :pattern :solid :pattern-color :darker
-                 :zero-line-width 1}
-           :density {:color default-color :line-width 1 :dash :none :fill :none :alpha 0.6 :zero-line-color :black
-                     :pattern :solid :pattern-color :darker
-                     :zero-line-width 1}
-           :line {:color default-color :line-width 1 :dash :none :fill :none :alpha 0.6 :bridge {:alpha-factor 0.3}
-                  :pattern :solid :pattern-color :darker}
+           :histogram (merge solid-pattern {:color default-color :stroke-color :darker :stroke-width 1 :alpha 0.6 :zero-line-color :black
+                                            :zero-line-width 1})
+           :bar (merge solid-pattern {:color default-color :stroke-color :darker :stroke-width 1 :alpha 0.6 :zero-line-color :black
+                                      :zero-line-width 1})
+           :density (merge solid-pattern {:color default-color :line-width 1 :dash :none :fill :none :alpha 0.6 :zero-line-color :black
+                                          :zero-line-width 1})
+           :line (merge solid-pattern {:color default-color :line-width 1 :dash :none :fill :none :alpha 0.6 :bridge {:alpha-factor 0.3}})
            :ecdf {:color default-color :line-width 1 :dash :none}
-           :treemap {:gap 3 :stroke-color :white :stroke-width 1
-                     :pattern :solid :pattern-color :darker}
-           :partition {:stroke-color :white :stroke-width 1 :pattern :solid :pattern-color :darker}
-           :pack {:gap 3 :stroke-color :white :stroke-width 1 :pattern :solid :pattern-color :darker}
-           :waffle {:gap 0.1 :cell-shape :square :stroke-color :none :stroke-width 1 :pattern :solid :pattern-color :darker}
+           :treemap (merge solid-pattern {:gap 3 :stroke-color :white :stroke-width 1})
+           :partition (merge solid-pattern {:stroke-color :white :stroke-width 1})
+           :pack (merge solid-pattern {:gap 3 :stroke-color :white :stroke-width 1})
+           :waffle (merge solid-pattern {:gap 0.1 :cell-shape :square :stroke-color :none :stroke-width 1})
            :venn {:alpha 0.4 :stroke-color :darker :stroke-width 1 :label-gap 4}
            :tile {:cell :square :cell-scale 1.0 :stroke-color :none :stroke-width 1 :alpha-factor 1.0 :size-key-fill (c/gray 180)}
            :bin2d {:cell :pointy-hex :cell-scale 1.0 :stroke-color :none :stroke-width 1 :alpha-factor 1.0}
@@ -119,14 +145,12 @@
            :contour {:color default-color :line-width 1 :dash :none :alpha-factor 1.0}
            :correlation {:color default-color :stroke-color :darker :stroke-width 1}
            :pairwise {:color default-color}
-           :box {:color default-color :stroke-color :darker :stroke-width 1 :shape \O :size 5
-                 :pattern :solid :pattern-color :darker}
-           :violin {:color default-color :stroke-color :darker :stroke-width 1 :inner-color :contrast
-                    :inner-box-width 5.0 :inner-median-size 4.0 :inner-quartile-dash [4.0 3.0] :inner-rug-width 1.0
-                    :inner-point-size 3.0
-                    :pattern :solid :pattern-color :darker}
+           :box (merge solid-pattern {:color default-color :stroke-color :darker :stroke-width 1 :shape \O :size 5})
+           :violin (merge solid-pattern {:color default-color :stroke-color :darker :stroke-width 1 :inner-color :contrast
+                                         :inner-box-width 5.0 :inner-median-size 4.0 :inner-quartile-dash [4.0 3.0] :inner-rug-width 1.0
+                                         :inner-point-size 3.0})
            :stripplot {:size 6 :color (c/set-alpha default-color 100) :stroke-color :none :stroke-width 1 :shape \O}
-           :beeswarm {:size 6 :color (c/set-alpha default-color 180) :stroke-color :none :stroke-width 1 :shape \O}
+           :beeswarm point-style
            :dotplot {:color default-color :stroke-color :none :stroke-width 1 :shape \O}
            :rug {:color (c/set-alpha default-color 100) :line-width 1}
            :bullet {:range-colors [(c/gray 204) (c/gray 238)] :measure-colors [default-color (c/color 176 196 222)]
@@ -134,21 +158,17 @@
            :extent {:color default-color :line-width 2 :shape \O :size 7}
            :rule {:color (c/gray 60) :line-width 1 :dash :none}
            :function {:color default-color :line-width 1 :dash :none :fill :none :bridge {:alpha-factor 0.3}}
-           :ribbon {:color default-color :fill :color :alpha 0.3 :stroke-color :none :stroke-width 1 :dash :none
-                    :pattern :solid :pattern-color :darker}
-           :smooth {:color default-color :line-width 1 :dash :none :fill :color :alpha 0.3
-                    :pattern :solid :pattern-color :darker}
+           :ribbon (merge solid-pattern {:color default-color :fill :color :alpha 0.3 :stroke-color :none :stroke-width 1 :dash :none})
+           :smooth (merge solid-pattern {:color default-color :line-width 1 :dash :none :fill :color :alpha 0.3})
            :segment {:color default-color :line-width 1 :dash :none}
            :polygon {:color default-color :alpha 1.0 :stroke-color :none :stroke-width 1}
-           :qq {:size 6 :color (c/set-alpha default-color 180) :stroke-color :none :stroke-width 1 :shape \O :line-width 1}
+           :qq (assoc point-style :line-width 1)
            :image {}
-           :pp {:size 6 :color (c/set-alpha default-color 180) :stroke-color :none :stroke-width 1 :shape \O :line-width 1}
-           :parallel {:color (c/set-alpha default-color 140) :line-width 1 :dash :none :fill :none :alpha 0.25
-                      :pattern :solid :pattern-color :darker}
+           :pp (assoc point-style :line-width 1)
+           :parallel (merge solid-pattern {:color (c/set-alpha default-color 140) :line-width 1 :dash :none :fill :none :alpha 0.25})
            :candlestick {:up-color (c/color 26 152 80) :down-color (c/color 215 48 39) :width 0.7 :line-width 1 :stroke-color :none :stroke-width 1
                          :up-pattern :solid :down-pattern :solid :pattern-color :darker}
-           :rect {:fill (c/gray 0 30) :stroke-color :none :stroke-width 1
-                  :pattern :solid :pattern-color :darker}
+           :rect (merge solid-pattern {:fill (c/gray 0 30) :stroke-color :none :stroke-width 1})
            ;; named styles of builders (see named-styles): partial, merged over their kind's style
            :network-node {:size 12 :color default-color :stroke-color :white :stroke-width 1}
            :network-edge {:color (c/gray 120 200)}
@@ -163,42 +183,35 @@
            :alluvial-stratum {:color (c/gray 150) :stroke-color :white}
            :sequences-cell {:stroke-width 0.3}
            :acf-point {:size 5}}
-   :axis {:x {:line-color :black :line-width 1 :tick-color :black :tick-length 6 :tick-width 1
-              :label-gap 2 :tick-label-gap 3 :tick-spacing 80 :label-rotation 0 :minor-tick-length 3 :tick-label {}}
-          :y {:line-color :black :line-width 1 :tick-color :black :tick-length 6 :tick-width 1
-              :label-gap 2 :tick-label-gap 3 :tick-spacing 50 :label-rotation 0 :minor-tick-length 3 :tick-label {}}}
-   :text {:title {:font "DejaVu Sans Mono" :size 14 :font-style :bold :color :black :inset 4 :align centered}
-          :strip {:font "DejaVu Sans Mono" :size 11 :min-size 7 :font-style :plain :color :black :inset 2 :align centered}
-          :axis-title {:font "DejaVu Sans Mono" :size 12 :min-size 8 :font-style :plain :color :black :inset 4 :align centered}
-          :tick-label {:font "DejaVu Sans Mono" :size 10 :font-style :plain :color :black :inset 2 :align centered}
-          :legend-title {:font "DejaVu Sans Mono" :size 11 :font-style :bold :color :black :inset 2 :align [:left :middle]}
-          :legend-label {:font "DejaVu Sans Mono" :size 10 :font-style :plain :color :black :inset 2 :align [:left :middle]}
-          :treemap-group {:font "DejaVu Sans Mono" :size 10 :font-style :bold :color :contrast :inset 2 :align [:left :middle]}
-          :treemap-leaf {:font "DejaVu Sans Mono" :size 9 :font-style :plain :color :contrast :inset 2 :align centered}
-          :partition-group {:font "DejaVu Sans Mono" :size 10 :font-style :bold :color :contrast :inset 2 :align centered}
-          :partition-leaf {:font "DejaVu Sans Mono" :size 9 :font-style :plain :color :contrast :inset 2 :align centered}
-          :pack-group {:font "DejaVu Sans Mono" :size 10 :font-style :bold :color :contrast :inset 2 :align centered}
-          :pack-leaf {:font "DejaVu Sans Mono" :size 9 :font-style :plain :color :contrast :inset 2 :align centered}
-          :venn-set {:font "DejaVu Sans Mono" :size 11 :font-style :bold :color :black :inset 2 :align centered}
-          :venn-count {:font "DejaVu Sans Mono" :size 10 :font-style :plain :color :contrast :inset 2 :align centered}
-          :tile-value {:font "DejaVu Sans Mono" :size 9 :font-style :plain :color :contrast :inset 1 :align centered}
-          :correlation {:font "DejaVu Sans Mono" :size 12 :font-style :plain :color :contrast :inset 1 :align centered}
-          :pairwise {:font "DejaVu Sans Mono" :size 12 :font-style :plain :color :contrast :inset 1 :align centered}
-          :contour-label {:font "DejaVu Sans Mono" :size 9 :font-style :plain :color :black :inset 1 :align centered
-                          :background (c/gray 255 180)}
-          :annotation {:font "DejaVu Sans Mono" :size 10 :min-size 6 :font-style :plain :color :black :inset 2 :align centered}
-          :bar-value {:font "DejaVu Sans Mono" :size 10 :font-style :plain :color :contrast :inset 2 :align centered}
-          :network-label {:font "DejaVu Sans Mono" :size 8 :font-style :plain :color :black :inset 1 :align centered
-                          :background (c/gray 255 170)}
-          :sankey-label {:font "DejaVu Sans Mono" :size 9 :min-size 6 :font-style :plain :color :black :inset 1 :align centered
-                         :background (c/gray 255 170)}
-          :dendrogram-group-label {:font "DejaVu Sans Mono" :size 8 :font-style :plain :color :black :inset 1 :align centered
-                                   :background (c/gray 255 170)}
-          :alluvial-label {:font "DejaVu Sans Mono" :size 9 :font-style :plain :color :black :inset 1 :align centered
-                           :background (c/gray 255 190)}
-          :tree-label {:font "DejaVu Sans Mono" :size 9 :font-style :plain :color :black :inset 2 :align centered}
-          :radial-label {:font "DejaVu Sans Mono" :size 9 :min-size 5 :font-style :plain :color :black :inset 2 :align centered}
-          :pairs-name {:font "DejaVu Sans Mono" :size 13 :font-style :bold :color :black :inset 2 :align centered}}})
+   :axis {:x (assoc default-axis :tick-spacing 80)
+          :y (assoc default-axis :tick-spacing 50)}
+   :text {:title (text-role {:size 14 :min-size 10 :inset 4})
+          :strip (text-role {:size 11 :min-size 7})
+          :axis-title (text-role {:size 12 :min-size 8 :inset 4})
+          :tick-label (text-role {:size 10})
+          :legend-title (text-role {:size 11 :align [:left :middle]})
+          :legend-label (text-role {:size 10 :align [:left :middle]})
+          :treemap-group (text-role {:size 10 :color :contrast :align [:left :middle]})
+          :treemap-leaf (text-role {:size 9 :color :contrast})
+          :partition-group (text-role {:size 10 :color :contrast})
+          :partition-leaf (text-role {:size 9 :color :contrast})
+          :pack-group (text-role {:size 10 :color :contrast})
+          :pack-leaf (text-role {:size 9 :color :contrast})
+          :venn-set (text-role {:size 11})
+          :venn-count (text-role {:size 10 :color :contrast})
+          :tile-value (text-role {:size 9 :color :contrast :inset 1})
+          :correlation (text-role {:size 12 :color :contrast :inset 1})
+          :pairwise (text-role {:size 12 :color :contrast :inset 1})
+          :contour-label (text-role {:size 9 :inset 1 :background (c/gray 255 180)})
+          :annotation (text-role {:size 10 :min-size 6})
+          :bar-value (text-role {:size 10 :color :contrast})
+          :network-label (text-role {:size 8 :inset 1 :background (c/gray 255 170)})
+          :sankey-label (text-role {:size 9 :min-size 6 :inset 1 :background (c/gray 255 170)})
+          :dendrogram-group-label (text-role {:size 8 :inset 1 :background (c/gray 255 170)})
+          :alluvial-label (text-role {:size 9 :inset 1 :background (c/gray 255 190)})
+          :tree-label (text-role {:size 9})
+          :radial-label (text-role {:size 9 :min-size 5})
+          :pairs-name (text-role {:size 13})}})
 
 (defn deep-merge
   "Merges two values recursively, `b` over `a`.
@@ -314,7 +327,7 @@
    :dollar-math {:description "Whether text between two dollar signs draws as a LaTeX formula; a dollar after a backslash stays literal."
                  :cljplot2/example false :cljplot2/example-context {:text ["$x^2$ costs $5"]}
                  :cljplot2/value-meanings {true "Formulas between dollars." false "Every dollar literal."}}
-   :min-size {:description "The least font size in points a fitted text (an axis title, a strip, a text chart with `:x-span`, a builder label) shrinks to when it is too long for its room; without it the text keeps its size."
+   :min-size {:description "The least font size in points a fitted text (a plot or axis title, a strip, a text chart with `:x-span`, a builder label) shrinks to when it is too long for its room; without it the text keeps its size."
               :cljplot2/example 6}})
 
 (def text-style-schema
@@ -341,7 +354,7 @@
    :strip {:section :plot-text :description "The style of facet strip texts." :example {:font-style :bold}}
    :axis-title {:section :plot-text :description "The style of axis titles." :example {:color :darkred}}
    :tick-label {:section :plot-text :description "The style of tick labels; an axis's `:tick-label` keys go over it." :example {:size 8}}
-   :legend-title {:section :legend-text :description "The style of legend titles." :example {:font-style :plain}}
+   :legend-title {:section :legend-text :description "The style of legend titles." :example {:font-style :bold}}
    :legend-label {:section :legend-text :description "The style of legend entry labels and colour bar tick labels." :example {:font-style :italic}}
    :treemap-group {:section :hierarchy-text :description "The style of treemap group headers." :example {:size 13}}
    :treemap-leaf {:section :hierarchy-text :description "The style of treemap leaf labels." :example {:font-style :italic}}

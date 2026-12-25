@@ -84,8 +84,8 @@
     (is (= [{:x [0 1]}] (get-in (build {:charts [(chart/rect {:x [0 1] :fill []})]}) [:stats 0 :data facet/all-panels :rects]))
         "[] is a clojure2d color (black), so one fill"))
   (testing "1.4 :alpha on mapped and literal fills"
-    (is (near (panel-pixel (band-plot bands {:color {:kind :identity}} {:alpha 0.25}) 0.5 0.75) [255 191 191]))
-    (is (near (panel-pixel (band-plot bands {:color {:kind :identity}} {:alpha 0}) 0.5 0.75) [255 255 255]) "alpha 0")
+    (is (near (panel-pixel (band-plot bands {:color {:kind :identity}} {:alpha 0.25}) 0.5 0.7) [255 191 191]))
+    (is (near (panel-pixel (band-plot bands {:color {:kind :identity}} {:alpha 0}) 0.5 0.7) [255 255 255]) "alpha 0")
     (is (near (panel-pixel (band-plot bands {:color {:kind :identity}} {:alpha 1}) 0.5 0.75) [255 0 0]) "alpha 1")
     (is (= :alpha (:key (error #(build (band-plot bands {:color {:kind :identity}} {:alpha 1.5})))))))
   (testing "1.5 legend glyph: a filled square with the stroke"

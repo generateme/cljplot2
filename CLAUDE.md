@@ -16,7 +16,7 @@ Roadmap/Roadmap - Use Case Notebooks.md`; `04 Reference/` - the reference part o
 review rounds, their specs and implementation notes; `06 Reference Readability/` - option cards, concept headings
 and prose of the reference part; `07 Domains Titles Surface Colour/` - out-of-domain values, titles of every mapped
 dimension, the surface's colour dimension; `08 Recorded Bugs and Text Shapes/` - robustness, domains of multi-row
-marks, text shapes, layout fixes; `09 Field Antialiasing/` - the field's supersampled raster; `10 Partial Domains/` - partial chart ranges; `11 Formula Levels/` - formula values as levels; `12 Sampling Fixes/` - function cuts by refinement, field blends kept within their grid values). Read them when a
+marks, text shapes, layout fixes; `09 Field Antialiasing/` - the field's supersampled raster; `10 Partial Domains/` - partial chart ranges; `11 Formula Levels/` - formula values as levels; `12 Sampling Fixes/` - function cuts by refinement, field blends kept within their grid values; `13 Fonts and Titles/` - Lato, titles over the panels, formulas scaled to their font). Read them when a
 decision's rationale is unclear.
 
 ## Commands
@@ -138,7 +138,9 @@ Each round throws one `ex-info {:key :in :value :errors}` listing its errors.
   text role / label / text chart `:dollar-math false` - all literal). `data.text` parses (pure), `graphics.latex`
   typesets with JLaTeXMath (cached by source, size and weight - bold roles typeset bold; Cyrillic rejected; any
   failure `{:key :text}`; a cached box is drawn under a lock), `content.label` measures and draws lines of runs (one
-  metrics shape; baseline at the largest ascent; text without formulas byte-identical). Fitting wraps at spaces and
+  metrics shape; baseline at the largest ascent; text without formulas byte-identical). A formula is typeset at the
+  text's size times `label/formula-scale` of its font - the geometric mean of the scales matching the font's `x` and
+  `H` to Computer Modern's (Lato 1.11, DejaVu Sans Mono 1.16; 1 for a font without them), any font's, also a user's. Fitting wraps at spaces and
   cuts in plain pieces only (formulas are whole words); a rebuilt text carries `:dollar-math false`. Formulas of literal
   texts are checked at build by path - plot `:labels`, aesthetic scale `:title`s, text-chart `:text`, pairwise
   `:label`, histogram `:invalid-label` (`pipeline/formula-errors`, drawn or not) and the `pairs` / `alluvial`
@@ -220,9 +222,14 @@ hold a whole plot (`:arrange`, `plot/pairs`, `:margins`).
   keep the round of the least panel spread plus gap spread among those within 4 px of the equal-panel spread; a
   matrix too tight keeps uneven gaps.
 - Text fitting is one function, `content.label/fitted-label` (wrap, shrink, ellipsis; `:cut false` keeps the text
-  whole): strips (no wrap), axis titles (label content `:fit true`, internal; always on - a declared fix) and text
-  charts with `:x-span` (no cut) use it. One least size: the text role's `:min-size` (default `:axis-title` 8,
+  whole; `:shrink-first` - shrink, wrap, ellipsis): strips (no wrap), axis titles (label content `:fit true`,
+  internal; always on - a declared fix), plot titles (`:fit :shrink-first`) and text charts with `:x-span` (no cut) use
+  it. One least size: the text role's `:min-size` (default `:title` 10, `:axis-title` 8,
   `:strip` 7, `:annotation` 6, `:sankey-label` 6, `:radial-label` 5); a role without it doesn't shrink.
+- The plot title spans the main panels (the x title's columns: the panel, or the first to the last facet column),
+  never the axes, outer margins or legend; its text is flush with their edges (label content `:flush true`, internal -
+  no inset left and right, unless it has a `:background` or is rotated). `arrange`, `:custom-grid` and legend-only
+  titles span their whole grid and keep the inset.
 - Axis tick labels lying end to end (unrotated on a horizontal axis, ±90 on a vertical one) keep theme
   `[:axis k :tick-label-gap]` pixels (default 3) apart (`measure/spans-overlap?` gap); stacked labels are spaced by
   their line height (colour bars, vertical axes) and take no gap.
@@ -537,6 +544,10 @@ the theme: banned names, and one type family per name across all owners). One na
   render of one build draws the same image. Interpolators drawing random values while fitting (`:kriging`,
   `:microsphere-projection`) get a fresh generator of a fixed seed per fit (`data.interpolation/fit-fn`) unless their
   params give an `:rng` - a fit is a function of its points.
+- Default font: `font/default-font` (bundled Lato, every text role `:plain`), the one place naming it. A text shape its
+  font can't show is drawn in `font/fallback-font` (DejaVu Sans Mono), then the emoji font; labels have no fallback.
+- `default-theme` values that are one decision are defined once and merged (`base-text-style` through `text-role`,
+  `solid-pattern`, `point-style`, `default-axis`); equal values that aren't (`:stroke-width 1`) are not shared.
 - Default categorical palette (`theme/default-palette`, `[:palette :color]`): 14 colours checked for colour vision
   deficiencies - Okabe-Ito ordered so the second colour reads as text (contrast >= 3 on the background), a darker
   yellow, a gray darker than `[:palette :na]`, then lighter versions of the first six (the blue turned toward violet,

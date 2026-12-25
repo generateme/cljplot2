@@ -200,7 +200,7 @@
                                           :role :network-label})
                              (chart/text {:x [:panel 0.98] :y [:panel 0.03] :anchor [:right :bottom] :text "European cities"
                                           :role :callout})]
-                    :theme {:text {:callout {:font "DejaVu Sans Mono" :size 13 :font-style :bold :color [178 34 34]
+                    :theme {:text {:callout {:font "Lato" :size 13 :font-style :bold :color [178 34 34]
                                              :inset 2}}}
                     :labels {:x "longitude" :y "latitude"}}
                    {:width 550 :height 340})

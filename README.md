@@ -107,6 +107,7 @@ Distributed under the [Eclipse Public License 2.0](LICENSE).
 
 The bundled fonts (`resources/fonts/`) keep their own licences:
 
+- Lato (the default font) - SIL Open Font License 1.1, see [LICENSE-Lato.txt](resources/fonts/LICENSE-Lato.txt);
 - DejaVu Sans Mono - Bitstream Vera Fonts licence, DejaVu changes in the public domain, see
   [LICENSE-DejaVu.txt](resources/fonts/LICENSE-DejaVu.txt);
 - Noto Emoji - SIL Open Font License 1.1, see [LICENSE-NotoEmoji.txt](resources/fonts/LICENSE-NotoEmoji.txt).

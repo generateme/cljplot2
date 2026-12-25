@@ -144,7 +144,7 @@ A number that is neither infinite nor NaN, e.g. `-3.2`.
 
 ## font
 
-A font name - the bundled `DejaVu Sans Mono`, an installed family or a logical font such as `SansSerif` - or a `java.awt.Font`.
+A font name - the bundled `Lato` or `DejaVu Sans Mono`, an installed family or a logical font such as `SansSerif` - or a `java.awt.Font`.
 
 ## fraction
 

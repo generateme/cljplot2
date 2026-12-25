@@ -11,8 +11,9 @@
   `:text` is any value: a formula value ([[cljplot2.data.text/math]]) or a runs value ([[cljplot2.data.text/runs]])
   is kept, any other value is converted with `str`; it is split into lines at line breaks (LF or CRLF); `nil` or the
   empty string is empty (zero size). Formulas - formula values and, with the style's `:dollar-math` on (the
-  default), dollar pairs in the text (see [[cljplot2.data.text]]) - are typeset at the style's size in its colour,
-  bold for a bold font style (see [[cljplot2.graphics.latex]]); a line with formulas has its baseline at the largest
+  default), dollar pairs in the text (see [[cljplot2.data.text]]) - are typeset in the style's colour, bold for a
+  bold font style (see [[cljplot2.graphics.latex]]), at the style's size times a scale that makes their letters as
+  tall as the font's: the geometric mean of the scales matching its `x` and its `H`; a line with formulas has its baseline at the largest
   ascent of its runs and its height from the largest ascent plus the largest descent (the font's line height at
   least). A formula that doesn't parse is an error keyed `:text`.
   Natural size is the text block rounded up plus the `:inset` on every side; rotation `90`/`270` swaps width and height.
@@ -30,10 +31,13 @@
   [[cljplot2.graphics.measure/natural-size]] and [[cljplot2.graphics.draw/draw-content]] for `:label`.
 
   Fitted text: [[fitted-label]] (a label wrapped, shrunk, then cut to a length along its text, with [[along-text]]) is
-  the one shrinking rule of texts too long for their room (axis titles, facet strips, text charts with `:x-span`):
-  the least size is the text role's `:min-size` (a role without it doesn't shrink). Content with the internal key
-  `:fit true` (axis titles) is fitted to its item box when measured (from the second layout round, once the box is
-  known) and drawn: wrapped at word boundaries, then shrunk, then cut with an ellipsis; text that fits is unchanged.
+  the one shrinking rule of texts too long for their room (plot and axis titles, facet strips, text charts with
+  `:x-span`): the least size is the text role's `:min-size` (a role without it doesn't shrink). Content with the
+  internal key `:fit` is fitted to its item box when measured (from the second layout round, once the box is known)
+  and drawn: `true` (axis titles) - wrapped at word boundaries, then shrunk, then cut with an ellipsis;
+  `:shrink-first` (plot titles) - shrunk before it is wrapped; text that fits is unchanged. Content with the internal
+  key `:flush true` (plot titles over panels) has no inset left and right, so aligned text starts and ends at the box's
+  edges - unless a `:background` fills the box or the label is rotated.
   A label rotated across its own track (a y title with `:rotation 0`, an x title with `:rotation 90`) sizes that
   track in the first round, before any box is known, so it isn't fitted: a track too small for it is a layout error.
   [[draw-fitted-lines!]] (text lines fitted to a box)."
@@ -42,6 +46,7 @@
             [fastmath.core :as m]
             [fastmath.vector :as v]
             [malli.util :as mu]
+            [cljplot2.cache :as cache]
             [cljplot2.data.text :as text]
             [cljplot2.graphics.draw :as draw]
             [cljplot2.graphics.font :as font]
@@ -96,9 +101,13 @@
   "Schema of label content (custom grid items, labels the layout builds): [[label-options]] with `:role` required - plot
   `:labels` get their role from the layout, content has no default."
   (-> (mu/required-keys label-options [:role])
-      (mu/merge [:map (schema/optional :fit {:cljplot2/internal true
-                                              :description "Fits the text to its box: wrapped, shrunk down to its role's `:min-size`, then cut (axis titles)."}
-                                       schema/bool)])))
+      (mu/merge [:map
+                 (schema/optional :fit {:cljplot2/internal true
+                                        :description "Fits the text to its box: wrapped, shrunk down to its role's `:min-size`, then cut (axis titles); `:shrink-first` shrinks before it wraps (plot titles)."}
+                                  [:or schema/bool [:= :shrink-first]])
+                 (schema/optional :flush {:cljplot2/internal true
+                                          :description "Leaves out the inset left and right of unrotated text without a background (plot titles over panels)."}
+                                  schema/bool)])))
 
 (defmethod measure/validate-content :label
   [content]
@@ -112,15 +121,17 @@
   - `theme` (map): the merged theme.
   - `content` (map): the label content.
 
-  Returns `{:lines :formulas :bold :rotation :h-align :v-align :inset :color :background :font}` - the role's style
+  Returns `{:lines :formulas :bold :rotation :h-align :v-align :inset :side-inset :color :background :font}` - the role's style
   with the label's inline overrides, the font resolved (see [[cljplot2.graphics.font/resolve-font]]), the colour
   resolved against the label's own `:background` box, or the plot backdrop without one; `:lines` - vectors of runs (see [[cljplot2.data.text/text-lines]]),
-  `:formulas` - truthy when a run is a formula, `:bold` - true for a bold font style."
+  `:formulas` - truthy when a run is a formula, `:bold` - true for a bold font style, `:inset` - the space above and
+  below the text, `:side-inset` - left and right of it (the inset, 0 for a `:flush` label, see the namespace doc)."
   [theme content]
   (let [rotation (get content :rotation 0)
         style (theme/text-style theme content)
         align (or (:align style) default-align)
         inset (:inset style)
+        boxed (not (or (nil? (:background style)) (theme/none? (:background style))))
         lines (text/text-lines (:text content) (not (false? (:dollar-math style))))]
     {:lines lines
      :formulas (text/formulas? lines)
@@ -129,9 +140,8 @@
      :h-align (align 0)
      :v-align (align 1)
      :inset (double inset)
-     :color (draw/resolved-text-color (:color style) (if (or (nil? (:background style)) (theme/none? (:background style)))
-                                                       (draw/plot-backdrop theme)
-                                                       (:background style)))
+     :side-inset (if (and (:flush content) (not boxed) (m/zero? (double rotation))) 0.0 (double inset))
+     :color (draw/resolved-text-color (:color style) (if boxed (:background style) (draw/plot-backdrop theme)))
      :background (:background style)
      :font (font/resolve-font (:font style) (:font-style style) (:size style))}))
 
@@ -173,18 +183,43 @@
     (c2d/line c x0 y0 x1 y1))
   nil)
 
+(def ^{:private true :const true :tag 'long} formula-scale-cache-limit
+  "Most formula scales kept (one per font face)."
+  64)
+
+(defonce ^{:private true :doc "Formula scales: a font at size 1 -> its [[formula-scale]]."}
+  formula-scales
+  (cache/lru-cache formula-scale-cache-limit))
+
+(defn- formula-scale
+  "Gives how many times larger than a text a formula beside it is typeset.
+
+  No scale matches both the lowercase and the capital letters of two fonts: this one, the geometric mean of the scales matching each, leaves the lowercase letters too low by the factor the capitals are too tall by.
+
+  Parameters:
+
+  - `font` (`java.awt.Font`): the text's font; its size doesn't matter.
+
+  Returns the scale, a positive double; 1.0 for a font without an `x` or an `H`."
+  ^double [^Font font]
+  (cache/lookup-or-compute formula-scales (.deriveFont font (float 1.0))
+                           (fn [face]
+                             (let [product (m/* (m// (font/glyph-height face \x) latex/x-height)
+                                                (m// (font/glyph-height face \H) latex/capital-height))]
+                               (if (m/pos? product) (m/sqrt product) 1.0)))))
+
 (defn- typeset-run
-  "Gives a formula run typeset in a label's font.
+  "Gives a formula run typeset to stand beside text in a label's font.
 
   Parameters:
 
   - `run` (map): a formula value (see [[cljplot2.data.text/math]]).
-  - `size` (double): the label's font size.
+  - `font` (`java.awt.Font`): the label's font at its size.
   - `bold` (boolean): true for a bold font style.
 
-  Returns the typeset formula (see [[cljplot2.graphics.latex/typeset]])."
-  [run size bold]
-  (latex/typeset (:cljplot2/math run) size bold))
+  Returns the formula (see [[cljplot2.graphics.latex/typeset]]) typeset at the font's size times its [[formula-scale]]."
+  [run ^Font font bold]
+  (latex/typeset (:cljplot2/math run) (m/* (.getSize2D font) (formula-scale font)) bold))
 
 (defn- plain-metrics
   "Measures the lines of a label without formulas (see [[text-metrics]]).
@@ -215,12 +250,11 @@
   Returns the metrics of [[text-metrics]]: a line's ascent and descent are the largest of the font's and its
   formulas'."
   [canvas {lines :lines ^Font font :font bold :bold}]
-  (let [size (double (.getSize2D font))
-        [_ ^double font-top _ ^double font-height] (c2d/text-bounding-box canvas " ")
+  (let [[_ ^double font-top _ ^double font-height] (c2d/text-bounding-box canvas " ")
         font-ascent (m/- font-top)
         font-descent (m/- font-height font-ascent)
         measured (mapv (fn [runs]
-                         (let [typeset (mapv #(when (text/formula? %) (typeset-run % size bold)) runs)
+                         (let [typeset (mapv #(when (text/formula? %) (typeset-run % font bold)) runs)
                                run-widths (mapv (fn [run t] (if t (:width t) (double (nth (c2d/text-bounding-box canvas run) 2))))
                                                 runs typeset)
                                ascent (double (reduce m/max font-ascent (keep :height typeset)))
@@ -261,6 +295,18 @@
   (let [r (m/wrap 0.0 360.0 (double rotation))]
     (when (m/== r (m/* 90.0 (m/floor (m// r 90.0)))) (long r))))
 
+(defn- frame-size
+  "Gives the unrotated size of a measured label's text frame.
+
+  Parameters:
+
+  - `spec` (map): `:inset`, `:side-inset` (see [[label-spec]]).
+  - `metrics` (map): `:block-width`, `:block-height` (see [[text-metrics]]).
+
+  Returns `[w h]` (doubles): the text block rounded up plus the insets."
+  [{:keys [^double inset ^double side-inset]} {:keys [^double block-width ^double block-height]}]
+  [(m/+ (m/ceil block-width) (m/* 2.0 side-inset)) (m/+ (m/ceil block-height) (m/* 2.0 inset))])
+
 (defn text-frame
   "Gives the unrotated size of a label's text frame: the text block rounded up plus the `:inset` on every side.
 
@@ -277,9 +323,7 @@
   (let [spec (label-spec theme content)]
     (if (empty? (:lines spec))
       [0.0 0.0]
-      (let [{:keys [^double block-width ^double block-height]} (text-metrics canvas spec)
-            inset2 (m/* 2.0 (double (:inset spec)))]
-        [(m/+ (m/ceil block-width) inset2) (m/+ (m/ceil block-height) inset2)]))))
+      (frame-size spec (text-metrics canvas spec)))))
 
 ;; fitted text
 
@@ -441,73 +485,100 @@
   (assoc content :text (apply text/runs (interpose "\n" (map #(apply text/runs %) lines))) :dollar-math false))
 
 (defn- shrunk
-  "Gives label content drawn smaller to fit a length, down to its text role's `:min-size`.
+  "Gives label content drawn smaller until it fits a length, down to its text role's `:min-size`.
 
   Parameters:
 
   - `content` (map): the label content.
   - `natural` (double): its length along the text.
   - `length` (double): pixels along the text.
-  - `env` (map): `:theme`.
+  - `env` (map): `:canvas` (a canvas in graphics context; its font changes), `:theme`.
 
-  Returns `content` with `:size` - its size scaled down to fit, rounded down, at least the least size."
+  Returns `content` with `:size` - its size scaled down and rounded down, then lowered by a point while the label (its inset doesn't shrink) is still too long, at least the least size."
   [content ^double natural ^double length env]
   (let [{:keys [^double size min-size]} (theme/text-style (:theme env) content)
         least (m/min size (double (or min-size size)))]
-    (assoc content :size (m/max least (m/floor (m// (m/* size length) natural))))))
+    (loop [smaller (m/max least (m/floor (m// (m/* size length) natural)))]
+      (let [sized (assoc content :size smaller)]
+        (if (or (m/<= smaller least) (m/<= (along-text sized env) length))
+          sized
+          (recur (m/max least (m/dec smaller))))))))
+
+(defn- wrapped
+  "Gives label content with its lines wrapped at word boundaries to a length.
+
+  Parameters:
+
+  - `content` (map): the label content.
+  - `length` (double): pixels along the text.
+  - `env` (map): `:canvas` (a canvas in graphics context; its font changes), `:theme`.
+
+  Returns `content` with a wrapped `:text`, each line into at most [[max-wrapped-lines]], its dollars read; a word longer than the length stays whole."
+  [content ^double length env]
+  (let [{:keys [lines formulas]} (label-spec (:theme env) content)
+        fits? (fn [c] (m/<= (along-text c env) length))]
+    (if formulas
+      (runs-content content (mapcat (partial wrapped-runs #(fits? (runs-content content [%]))) lines))
+      (assoc content
+             :text (str/join "\n" (mapcat (partial wrapped-line #(fits? (assoc content :text %))) (text/plain-lines lines)))
+             :dollar-math false))))
+
+(defn- cut
+  "Gives label content with each line too long for a length cut, ending with an ellipsis.
+
+  Parameters:
+
+  - `content` (map): the label content.
+  - `length` (double): pixels along the text.
+  - `env` (map): `:canvas` (a canvas in graphics context; its font changes), `:theme`.
+
+  Returns `content` with a cut `:text`, its dollars read; formulas are left out whole, never cut."
+  [content ^double length env]
+  (let [{:keys [lines formulas]} (label-spec (:theme env) content)
+        fits? (fn [c] (m/<= (along-text c env) length))]
+    (if formulas
+      (runs-content content (map (partial cut-runs #(fits? (runs-content content [%]))) lines))
+      (assoc content
+             :text (str/join "\n" (map (partial cut-line #(fits? (assoc content :text %))) (text/plain-lines lines)))
+             :dollar-math false))))
 
 (defn fitted-label
-  "Gives a label fitted to a length along its text: wrapped, then shrunk, then cut.
+  "Gives a label fitted to a length along its text: wrapped, then shrunk, then cut, or shrunk before it is wrapped.
 
-  Text longer than the length is first wrapped at word boundaries (when `:wrap` is true; each line into at most 3
-  lines, given line breaks kept), then drawn smaller - its size scaled down to fit, rounded down, down to its text
-  role's `:min-size` (a role without one, or a size below it, isn't shrunk) - and when that is still too long each
-  line too long is cut, ending with an ellipsis (unless `:cut` is false: the text kept whole, longer than the length
-  at the least size). Formulas are words of their own: never split or cut (a text with formulas is cut in its plain
-  pieces). Used by facet strips (no wrapping), axis titles (see [[cljplot2.layout.plot-grid]]) and text charts with
-  `:x-span` (no cutting, see [[cljplot2.chart.text]]).
+  Text longer than the length goes through these steps until it fits: wrapped at word boundaries (when `:wrap` is
+  true; each line into at most 3 lines, given line breaks kept), drawn smaller - down to its text role's `:min-size`
+  (a role without one, or a size below it, isn't shrunk) - and cut, each line too long ending with an ellipsis (unless
+  `:cut` is false: the text kept whole, longer than the length at the least size). With `:shrink-first` it is wrapped
+  only when it is too long at the least size, and stays at that size. Formulas are words of their own: never split or
+  cut (a text with formulas is cut in its plain pieces). Used by facet strips (no wrapping), axis titles, plot titles
+  (shrunk first; see [[cljplot2.layout.plot-grid]]) and text charts with `:x-span` (no cutting, see [[cljplot2.chart.text]]).
 
   Parameters:
 
   - `content` (map): the label content (its `:size` over its role's).
-  - `fit` (map): `:length` - pixels along the text; `:wrap` - true wraps first (default false); `:cut` - false keeps
-    the text whole (default true).
+  - `fit` (map): `:length` - pixels along the text; `:wrap` - true wraps (default false); `:shrink-first` - true
+    shrinks before it wraps (default false); `:cut` - false keeps the text whole (default true).
   - `env` (map): `:canvas` (a canvas in graphics context; its font changes), `:theme`.
 
   Returns `content` when it fits, else with a wrapped or cut `:text` (a string, with formulas a runs value; its
   dollars already read, so with `:dollar-math false`) and possibly a `:size`; a length too short for any text leaves the ellipsis."
-  [content {:keys [^double length wrap cut] :or {cut true}} env]
-  (let [natural (along-text content env)]
-    (if (m/<= natural length)
-      content
-      (let [{:keys [lines formulas]} (label-spec (:theme env) content)
-            fits-in (fn [c] (fn [t] (m/<= (along-text (assoc c :text t) env) length)))
-            runs-fit (fn [c] (fn [line] (m/<= (along-text (runs-content c [line]) env) length)))
-            wrapped (when wrap
-                      (if formulas
-                        (runs-content content (mapcat (partial wrapped-runs (runs-fit content)) lines))
-                        (assoc content
-                               :text (str/join "\n" (mapcat (partial wrapped-line (fits-in content)) (text/plain-lines lines)))
-                               :dollar-math false)))]
-        (if (and wrapped (m/<= (along-text wrapped env) length))
-          wrapped
-          (let [base (or wrapped content)
-                sized (shrunk base (if wrapped (along-text wrapped env) natural) length env)]
-            (cond
-              (or (not cut) (m/<= (along-text sized env) length)) sized
-              formulas (let [fits? (runs-fit sized)]
-                         (runs-content sized (map #(cut-runs fits? %) (:lines (label-spec (:theme env) sized)))))
-              :else (let [fits? (fits-in sized)]
-                      (assoc sized
-                             :text (str/join "\n" (map #(cut-line fits? %) (text/plain-lines (:lines (label-spec (:theme env) sized)))))
-                             :dollar-math false)))))))))
+  [content {:keys [^double length wrap shrink-first] cut-lines :cut :or {cut-lines true}} env]
+  (let [wrap-step (when wrap (fn [c _] (wrapped c length env)))
+        shrink-step (fn [c natural] (shrunk c natural length env))
+        cut-step (when cut-lines (fn [c _] (cut c length env)))]
+    (loop [fitted content
+           steps (remove nil? (if shrink-first [shrink-step wrap-step cut-step] [wrap-step shrink-step cut-step]))]
+      (let [natural (along-text fitted env)]
+        (if (or (empty? steps) (m/<= natural length))
+          fitted
+          (recur ((first steps) fitted natural) (rest steps)))))))
 
 (defn- box-fitted
   "Gives a label with `:fit` fitted to a box (see [[fitted-label]]).
 
   Parameters:
 
-  - `content` (map): the label content; `:fit` - true fits it, `nil` or false - not fitted.
+  - `content` (map): the label content; `:fit` - true or `:shrink-first` fits it, `nil` or false - not fitted.
   - `box` (map or `nil`): `{:w :h}` in pixels, `nil` - not known yet (the first layout round).
   - `env` (map): `:canvas` (a canvas in graphics context; its font changes), `:theme`.
 
@@ -517,7 +588,7 @@
   (let [plain (dissoc content :fit)]
     (if (and box (:fit content))
       (fitted-label plain {:length (double (if (#{90 270} (quarter-turn (get content :rotation 0))) (:h box) (:w box)))
-                           :wrap true}
+                           :wrap true :shrink-first (= :shrink-first (:fit content))}
                     env)
       plain)))
 
@@ -528,10 +599,7 @@
   (let [spec (label-spec theme (box-fitted content box env))]
     (if (empty? (:lines spec))
       (v/vec2 0.0 0.0)
-      (let [{:keys [^double block-width ^double block-height]} (text-metrics canvas spec)
-            inset2 (m/* 2.0 (double (:inset spec)))
-            w (m/+ (m/ceil block-width) inset2)
-            h (m/+ (m/ceil block-height) inset2)]
+      (let [[^double w ^double h] (frame-size spec (text-metrics canvas spec))]
         (condp contains? (quarter-turn (:rotation spec))
           #{0 180} (v/vec2 w h)
           #{90 270} (v/vec2 h w)
@@ -568,17 +636,15 @@
 
   Returns `nil`."
   [canvas {:keys [lines h-align color ^Font font bold]} {line-metrics :lines ^double block-width :block-width} [^double block-x ^double block-y]]
-  (let [size (double (.getSize2D font))]
-    (doseq [[runs {:keys [^double width ^double top ^double ascent run-widths]}] (map vector lines line-metrics)]
-      (let [baseline (m/+ block-y top ascent)]
-        (reduce (fn [^double x [run ^double run-width]]
-                  (if (text/formula? run)
-                    (latex/draw-typeset! canvas (typeset-run run size bold) x baseline color)
-                    (c2d/text canvas run x baseline))
-                  (m/+ x run-width))
-                (m/+ block-x (align-offset h-align block-width width))
-                (map vector runs run-widths))))
-    nil))
+  (doseq [[runs {:keys [^double width ^double top ^double ascent run-widths]}] (map vector lines line-metrics)]
+    (let [baseline (m/+ block-y top ascent)]
+      (reduce (fn [^double x [run ^double run-width]]
+                (if (text/formula? run)
+                  (latex/draw-typeset! canvas (typeset-run run font bold) x baseline color)
+                  (c2d/text canvas run x baseline))
+                (m/+ x run-width))
+              (m/+ block-x (align-offset h-align block-width width))
+              (map vector runs run-widths)))))
 
 (defmethod draw/draw-content :label
   [content canvas {:keys [^long x ^long y ^long w ^long h] :as box} {:keys [theme] :as env}]
@@ -587,15 +653,15 @@
       (let [{:keys [^double block-width ^double block-height] :as metrics} (text-metrics canvas spec)
             rotation (double (:rotation spec))
             inset (double (:inset spec))
-            inset2 (m/* 2.0 inset)
+            side-inset (double (:side-inset spec))
             ;; text frame: the box as seen by unrotated text, origin at its top-left corner; for an angle that isn't a
             ;; multiple of 90 the box is the rotated frame's bounding box, the frame its unrotated size
             [^double frame-w ^double frame-h] (condp contains? (quarter-turn rotation)
                                                 #{0 180} [(double w) (double h)]
                                                 #{90 270} [(double h) (double w)]
-                                                [(m/+ (m/ceil block-width) inset2) (m/+ (m/ceil block-height) inset2)])
-            block-x (m/+ inset (align-offset (:h-align spec) (m/- frame-w inset2) block-width))
-            block-y (m/+ inset (align-offset (:v-align spec) (m/- frame-h inset2) block-height))]
+                                                (frame-size spec metrics))
+            block-x (m/+ side-inset (align-offset (:h-align spec) (m/- frame-w (m/* 2.0 side-inset)) block-width))
+            block-y (m/+ inset (align-offset (:v-align spec) (m/- frame-h (m/* 2.0 inset)) block-height))]
         ;; graphics state is not restored here: callers isolate draw-content calls
         (c2d/add-clip canvas x y w h)
         (c2d/translate canvas (m/+ x (m/* 0.5 w)) (m/+ y (m/* 0.5 h)))

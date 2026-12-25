@@ -783,10 +783,10 @@
 (def ^:private group-fixtures
   "Shared group -> its representative's fixture: `:via` - a chart kind (its fixture plot of [[example-fixtures]], with
   `:data`, `:mapping`, `:scales`, `:before` (charts drawn under it) and `:options` given here winning) or a builder
-  symbol of `cljplot2.core` (its fixture call `:args`), `:per-option` - option path -> fixture overrides; the group's
-  rows act on it."
+  symbol of `cljplot2.core` (its fixture call `:args`), `:per-option` - option path -> fixture overrides, a builder's `:size` - the
+  render options of its renders (default 320 x 240); the group's rows act on it."
   {:annotation {:via :rule :data [{:x 1 :y 1} {:x 3 :y 2}] :mapping {:x :x :y :y} :scales nil :before [(chart/scatter)] :options {:y [5]}}
-   :arrange {:via 'arrange :args [[{:data [{:x 1 :y 12000} {:x 2 :y 18000}] :mapping {:x :x :y :y} :charts [(chart/scatter)] :labels {:x :none :y :none}}
+   :arrange {:via 'arrange :size {:width 320 :height 260} :args [[{:data [{:x 1 :y 12000} {:x 2 :y 18000}] :mapping {:x :x :y :y} :charts [(chart/scatter)] :labels {:x :none :y :none}}
                                    {:data [{:x 1 :y 2 :g "p"} {:x 2 :y 3 :g "q"}] :mapping {:x :x :y :y :color :g} :charts [(chart/line)] :labels {:x :none :y :none}}]]}
    :builder {:via 'network :args [edges] :options {:rng (r/rng :mersenne 1)}}
    :cell {:via :tile}
@@ -822,12 +822,12 @@
   rows (`cljplot2.describe/fragment-rows`, as the Shared options page shows them) drawn by the representative of
   [[group-fixtures]]."
   [fragment]
-  (let [{:keys [via args per-option] fixture-options :options :as fixture} (group-fixtures fragment)
+  (let [{:keys [via args per-option size] :or {size {:width 320 :height 240}} fixture-options :options :as fixture} (group-fixtures fragment)
         rows (describe/fragment-rows fragment)]
     (if (symbol? via)
       (let [v (ns-resolve 'cljplot2.core via)
             call (fn [call-args] (fn [options] (apply @v (conj (vec call-args) (merge fixture-options options)))))]
-        {:id (keyword "group" (name fragment)) :rows rows :options rows :mapping [] :schema (:cljplot2/options (meta v)) :base fixture-options
+        {:id (keyword "group" (name fragment)) :rows rows :options rows :mapping [] :schema (:cljplot2/options (meta v)) :base fixture-options :size size
          :draw (call args) :draws (update-vals per-option #(call (:args %)))})
       (let [constructor (get (describe/chart-constructors) via)
             kind-fixture (example-fixtures via)

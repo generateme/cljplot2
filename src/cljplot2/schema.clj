@@ -411,7 +411,7 @@
 (def font
   "Schema of a font: a bundled, installed or logical font name, or a `java.awt.Font`."
   (named-type ::font font/known-font? "should be a bundled, installed or logical font name, or a java.awt.Font"
-              {:cljplot2/type-name "font" :cljplot2/type-meaning "A font name - the bundled `DejaVu Sans Mono`, an installed family or a logical font such as `SansSerif` - or a `java.awt.Font`."}))
+              {:cljplot2/type-name "font" :cljplot2/type-meaning "A font name - the bundled `Lato` or `DejaVu Sans Mono`, an installed family or a logical font such as `SansSerif` - or a `java.awt.Font`."}))
 (def font-style
   "Schema of a font style: one of the keys of [[cljplot2.graphics.font/font-styles]]."
   (into [:enum] (sort (keys font/font-styles))))

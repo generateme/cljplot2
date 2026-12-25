@@ -35,7 +35,7 @@
     (let [row-colors (fn [p]
                        (let [img ^BufferedImage (plot/render-image p size)
                              {:keys [x y w h]} (grid/item-box (:layout (build p)) :panel)
-                             py (+ (long y) (quot (long h) 2) 3)]
+                             py (+ (long y) (quot (long h) 2) 6)]
                          (count (distinct (for [px (range (+ (long x) 20) (- (+ (long x) (long w)) 20))] (.getRGB img (int px) (int py)))))))]
       (is (> (row-colors (scatter-plot {})) 1) "default: vertical grid lines cross the row")
       (is (= 1 (row-colors (scatter-plot {:x {:axis false} :y {:axis false}}))))))

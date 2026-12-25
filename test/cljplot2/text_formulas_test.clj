@@ -181,7 +181,7 @@
 (deftest label-size-test
   (testing "a formula is measured; text without one keeps its size"
     (let [[pw ph] (size-of {:text "ab"})
-          [fw fh] (size-of {:text "$ab$"})]
+          [fw fh] (size-of {:text "$a+b$"})]
       (is (pos? fw))
       (is (not= pw fw))
       (is (= [pw ph] (size-of {:text "ab" :dollar-math false})))
