@@ -190,7 +190,7 @@
         lines (fn [c] (count (str/split-lines (str (:text c)))))]
     (testing "a title exactly as long as its room is unchanged, a pixel longer it shrinks"
       (is (nil? (:size (fitted sentence natural))))
-      (is (= [13.0 1] ((juxt (comp double :size) lines) (fitted sentence (dec natural))))))
+      (is (= [15.0 1] ((juxt (comp double :size) lines) (fitted sentence (dec natural))))))
     (testing "it stays on one line down to the least size"
       (is (= [10.0 1] ((juxt (comp double :size) lines) (fitted sentence least)))))
     (testing "then it wraps, at the least size"

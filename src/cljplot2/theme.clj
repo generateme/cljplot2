@@ -185,7 +185,7 @@
            :acf-point {:size 5}}
    :axis {:x (assoc default-axis :tick-spacing 80)
           :y (assoc default-axis :tick-spacing 50)}
-   :text {:title (text-role {:size 14 :min-size 10 :inset 4})
+   :text {:title (text-role {:size 16 :min-size 10 :inset 4})
           :strip (text-role {:size 11 :min-size 7})
           :axis-title (text-role {:size 12 :min-size 8 :inset 4})
           :tick-label (text-role {:size 10})
