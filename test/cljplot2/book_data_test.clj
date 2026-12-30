@@ -140,6 +140,6 @@
           positions (when from (map #(str/index-of text % from) words))]
       (is (some? from) "the index has a **Use cases** item")
       (is (and positions (every? some? positions) (apply < positions)) (str "positions " (vec positions)))))
-  (testing "specific cases and the README link them in site order"
+  (testing "specific cases and the README's Documentation section link them in site order"
     (is (= use-case-order (linked-use-cases (slurp "notebooks/reference/specific_cases.clj"))))
-    (is (= use-case-order (linked-use-cases (slurp "README.md"))))))
+    (is (= use-case-order (linked-use-cases (second (str/split (slurp "README.md") #"\n## Documentation\n")))))))

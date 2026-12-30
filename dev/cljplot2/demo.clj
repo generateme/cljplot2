@@ -1,7 +1,7 @@
 (ns cljplot2.demo
   "Demo runner: renders the `images` of the demos (`cljplot2.demo.<name>`, see [[demos]]) to
   `<output-dir>/<file-name>`, all in one JVM: `output-dir` - the demo namespace's var `output-dir` (a path, e.g. the
-  tracked `img` of the logo demo), else `results/<name>` (gitignored).
+  tracked `img` of the logo demo), else `results/<name>` (tracked too).
 
   CLI: `clojure -M:demo` (every demo), `clojure -M:demo step8 flip` (chosen demos),
   `clojure -M:demo step11/fig-5-6-800x700.png` (one image). REPL: `(render!)`, `(render! \"step8\" ...)`."

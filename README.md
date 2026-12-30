@@ -10,7 +10,7 @@ A plotting library for Clojure: plots are plain maps of data, mappings and chart
 - Built on [fastmath](https://github.com/generateme/fastmath) (statistics, distributions, layouts),
   [wadogo](https://github.com/scicloj/wadogo) (scales), [clojure2d](https://github.com/Clojure2D/clojure2d)
   (drawing, colours) and [malli](https://github.com/metosin/malli) (validated options with readable errors).
-- Charts: scatter, line, bar, histogram, density, box, violin, ribbon, smooth, heatmaps, 2D fields and contours,
+- [Charts](#gallery): scatter, line, bar, histogram, density, box, violin, ribbon, smooth, heatmaps, 2D fields and contours,
   Q-Q / P-P, treemap, sunburst, circle packing, waffle, Venn, networks, dendrograms, chord, arc and sankey diagrams,
   and more; facets, polar coordinates, margins, multiplots.
 - LaTeX formulas in any text (titles, axes, legends, labels); a default palette checked for colour vision
@@ -57,6 +57,72 @@ wadogo (`1.1.0-alpha2-SNAPSHOT`), all on Clojars.
   <img src="img/example.png" alt="the example: sin and cos lines with points, coloured by series"/>
 </p>
 
+## Gallery
+
+A picture opens its example in the book, with the code and the data's source; its name opens the reference section with
+every option.
+
+<!-- gallery:start -->
+
+**Points and lines**
+
+| [<img src="img/gallery/scatter.png" width="180" alt="Bubble chart of Seattle's daily temperatures, coloured by wind and sized by rain">](https://generateme.github.io/cljplot2/galleries.cljplot.html#bubble-chart) | [<img src="img/gallery/line.png" width="180" alt="Growth of fifty chicks as grey lines, one highlighted in red">](https://generateme.github.io/cljplot2/use_cases.evolution.html#highlighting-one-line) | [<img src="img/gallery/stacked-area.png" width="180" alt="Stacked areas of mean chick weight per diet">](https://generateme.github.io/cljplot2/use_cases.evolution.html#stacked-area) | [<img src="img/gallery/annotations.png" width="180" alt="Line of US unemployment with recessions as grey bands">](https://generateme.github.io/cljplot2/use_cases.evolution.html#annotations) |
+| :---: | :---: | :---: | :---: |
+| [Scatter plots](https://generateme.github.io/cljplot2/reference.charts_points_lines.html#scatter-plots) · [example](https://generateme.github.io/cljplot2/galleries.cljplot.html#bubble-chart) | [Line charts](https://generateme.github.io/cljplot2/reference.charts_points_lines.html#line-charts) · [example](https://generateme.github.io/cljplot2/use_cases.evolution.html#highlighting-one-line) | [Stacked areas](https://generateme.github.io/cljplot2/reference.charts_points_lines.html#line-charts) · [example](https://generateme.github.io/cljplot2/use_cases.evolution.html#stacked-area) | [Annotations](https://generateme.github.io/cljplot2/reference.charts_annotations.html#rectangles) · [example](https://generateme.github.io/cljplot2/use_cases.evolution.html#annotations) |
+
+**Bars and time**
+
+| [<img src="img/gallery/bar.png" width="180" alt="Mirrored stacked bars of votes for and against eight proposals">](https://generateme.github.io/cljplot2/use_cases.ranking.html#mirrored-bars) | [<img src="img/gallery/polar.png" width="180" alt="Radial plot of six values as slices of different radius">](https://generateme.github.io/cljplot2/galleries.vega.html#radial-plot) | [<img src="img/gallery/candlestick.png" width="180" alt="Candlestick chart of a stock's daily prices in June and July 2009">](https://generateme.github.io/cljplot2/galleries.vega.html#candlestick-chart) | [<img src="img/gallery/acf.png" width="180" alt="Autocorrelations and partial autocorrelations of a moving average series">](https://generateme.github.io/cljplot2/galleries.cljplot.html#acf-and-pacf) |
+| :---: | :---: | :---: | :---: |
+| [Bar charts](https://generateme.github.io/cljplot2/reference.charts_bars.html#bar-charts) · [example](https://generateme.github.io/cljplot2/use_cases.ranking.html#mirrored-bars) | [Polar coordinates](https://generateme.github.io/cljplot2/reference.scales_axes_coords.html#coordinates) · [example](https://generateme.github.io/cljplot2/galleries.vega.html#radial-plot) | [Candlesticks](https://generateme.github.io/cljplot2/reference.charts_points_lines.html#candlestick-charts) · [example](https://generateme.github.io/cljplot2/galleries.vega.html#candlestick-chart) | [Autocorrelation](https://generateme.github.io/cljplot2/reference.builders_series.html#autocorrelation-plots) · [example](https://generateme.github.io/cljplot2/galleries.cljplot.html#acf-and-pacf) |
+
+**Groups**
+
+| [<img src="img/gallery/box.png" width="180" alt="Box plots of barley yield by site, grouped by year">](https://generateme.github.io/cljplot2/use_cases.distribution.html#grouped-boxplot) | [<img src="img/gallery/violin.png" width="180" alt="Violins with boxes of barley yield by site, with sample sizes">](https://generateme.github.io/cljplot2/use_cases.distribution.html#violin-with-a-box-and-sample-sizes) | [<img src="img/gallery/beeswarm.png" width="180" alt="Beeswarm of Les Misérables characters by group">](https://generateme.github.io/cljplot2/galleries.vega.html#beeswarm-plot) | [<img src="img/gallery/ridgeline.png" width="180" alt="Ridgelines of daily maximum temperature by month, filled with a gradient">](https://generateme.github.io/cljplot2/use_cases.distribution.html#gradient-fill) |
+| :---: | :---: | :---: | :---: |
+| [Box plots](https://generateme.github.io/cljplot2/reference.charts_per_level.html#box-plots) · [example](https://generateme.github.io/cljplot2/use_cases.distribution.html#grouped-boxplot) | [Violin plots](https://generateme.github.io/cljplot2/reference.charts_per_level.html#violin-plots) · [example](https://generateme.github.io/cljplot2/use_cases.distribution.html#violin-with-a-box-and-sample-sizes) | [Beeswarm plots](https://generateme.github.io/cljplot2/reference.charts_per_level.html#beeswarm-plots) · [example](https://generateme.github.io/cljplot2/galleries.vega.html#beeswarm-plot) | [Ridgelines](https://generateme.github.io/cljplot2/reference.charts_one_variable.html#density-curves) · [example](https://generateme.github.io/cljplot2/use_cases.distribution.html#gradient-fill) |
+
+**Distributions and fits**
+
+| [<img src="img/gallery/histogram.png" width="180" alt="Histogram of IMDB film ratings with their mean as a red line">](https://generateme.github.io/cljplot2/galleries.vega.html#histogram-with-a-global-mean-overlay) | [<img src="img/gallery/margins.png" width="180" alt="Scatter plot of iris sepals with density curves in the margins">](https://generateme.github.io/cljplot2/use_cases.distribution.html#marginal-density) | [<img src="img/gallery/qq.png" width="180" alt="Q-Q plot of Old Faithful eruptions after short and long waits">](https://generateme.github.io/cljplot2/galleries.cljplot.html#q-q-plot) | [<img src="img/gallery/function.png" width="180" alt="Gaussian process fit with confidence bands and a formula in its title">](https://generateme.github.io/cljplot2/galleries.cljplot.html#gaussian-process) |
+| :---: | :---: | :---: | :---: |
+| [Histograms](https://generateme.github.io/cljplot2/reference.charts_one_variable.html#histograms) · [example](https://generateme.github.io/cljplot2/galleries.vega.html#histogram-with-a-global-mean-overlay) | [Margins](https://generateme.github.io/cljplot2/reference.facets_arrange.html#margins) · [example](https://generateme.github.io/cljplot2/use_cases.distribution.html#marginal-density) | [Q-Q plots](https://generateme.github.io/cljplot2/reference.charts_one_variable.html#q-q-plots) · [example](https://generateme.github.io/cljplot2/galleries.cljplot.html#q-q-plot) | [Function curves](https://generateme.github.io/cljplot2/reference.charts_fitted_curves.html#function-curves) · [example](https://generateme.github.io/cljplot2/galleries.cljplot.html#gaussian-process) |
+
+**Grids and fields**
+
+| [<img src="img/gallery/heatmap.png" width="180" alt="Heatmap of airline passengers by month and year">](https://generateme.github.io/cljplot2/use_cases.evolution.html#time-heatmap) | [<img src="img/gallery/hexbin.png" width="180" alt="Two clusters of random points counted in hexagons">](https://generateme.github.io/cljplot2/galleries.cljplot.html#hexbin) | [<img src="img/gallery/contour.png" width="180" alt="Filled contours of a volcano's heights">](https://generateme.github.io/cljplot2/galleries.vega.html#volcano-contours) | [<img src="img/gallery/complex.png" width="180" alt="Domain colouring of a complex rational function">](https://generateme.github.io/cljplot2/galleries.cljplot.html#a-complex-function) |
+| :---: | :---: | :---: | :---: |
+| [Heatmaps](https://generateme.github.io/cljplot2/reference.charts_bins_fields.html#heatmaps) · [example](https://generateme.github.io/cljplot2/use_cases.evolution.html#time-heatmap) | [2D bins](https://generateme.github.io/cljplot2/reference.charts_bins_fields.html#d-bins) · [example](https://generateme.github.io/cljplot2/galleries.cljplot.html#hexbin) | [Contours](https://generateme.github.io/cljplot2/reference.charts_bins_fields.html#contour-lines) · [example](https://generateme.github.io/cljplot2/galleries.vega.html#volcano-contours) | [Complex functions](https://generateme.github.io/cljplot2/reference.data_fields.html#domain-colouring) · [example](https://generateme.github.io/cljplot2/galleries.cljplot.html#a-complex-function) |
+
+**Many variables**
+
+| [<img src="img/gallery/pairs.png" width="180" alt="Scatter-plot matrix of iris measurements by species">](https://generateme.github.io/cljplot2/use_cases.correlation.html#scatter-plot-matrix-by-group) | [<img src="img/gallery/correlogram.png" width="180" alt="Correlations of car measurements as ellipses and pies">](https://generateme.github.io/cljplot2/use_cases.correlation.html#correlation-glyphs) | [<img src="img/gallery/parallel.png" width="180" alt="Parallel coordinates of four penguin measurements by species">](https://generateme.github.io/cljplot2/galleries.vega.html#parallel-coordinate-plot) | [<img src="img/gallery/surface.png" width="180" alt="3D surface of a volcano with its contour lines above">](https://generateme.github.io/cljplot2/galleries.lattice.html#fig-13.7-contours-on-a-wireframe) |
+| :---: | :---: | :---: | :---: |
+| [Scatter-plot matrix](https://generateme.github.io/cljplot2/reference.facets_arrange.html#scatter-plot-matrix) · [example](https://generateme.github.io/cljplot2/use_cases.correlation.html#scatter-plot-matrix-by-group) | [Correlograms](https://generateme.github.io/cljplot2/reference.charts_pairwise.html#correlation-cells) · [example](https://generateme.github.io/cljplot2/use_cases.correlation.html#correlation-glyphs) | [Parallel coordinates](https://generateme.github.io/cljplot2/reference.charts_multivariate_3d.html#parallel-coordinates) · [example](https://generateme.github.io/cljplot2/galleries.vega.html#parallel-coordinate-plot) | [3D surfaces](https://generateme.github.io/cljplot2/reference.charts_multivariate_3d.html#d-surfaces) · [example](https://generateme.github.io/cljplot2/galleries.lattice.html#fig-13.7-contours-on-a-wireframe) |
+
+**Parts and sets**
+
+| [<img src="img/gallery/treemap.png" width="180" alt="Treemap of world population by continent and country">](https://generateme.github.io/cljplot2/use_cases.part_of_a_whole.html#annotated-treemap) | [<img src="img/gallery/pack.png" width="180" alt="Packed circles of regions, subregions and countries">](https://generateme.github.io/cljplot2/use_cases.part_of_a_whole.html#several-levels) | [<img src="img/gallery/sunburst.png" width="180" alt="Sunburst of the flare library's packages and classes by size">](https://generateme.github.io/cljplot2/galleries.vega.html#sunburst) | [<img src="img/gallery/venn.png" width="180" alt="Venn diagrams of words shared by two and by three artists">](https://generateme.github.io/cljplot2/use_cases.part_of_a_whole.html#two-and-three-sets) |
+| :---: | :---: | :---: | :---: |
+| [Treemaps](https://generateme.github.io/cljplot2/reference.charts_shares_sets.html#treemaps) · [example](https://generateme.github.io/cljplot2/use_cases.part_of_a_whole.html#annotated-treemap) | [Circle packing](https://generateme.github.io/cljplot2/reference.charts_shares_sets.html#circle-packing) · [example](https://generateme.github.io/cljplot2/use_cases.part_of_a_whole.html#several-levels) | [Sunbursts](https://generateme.github.io/cljplot2/reference.charts_shares_sets.html#icicles-and-sunbursts) · [example](https://generateme.github.io/cljplot2/galleries.vega.html#sunburst) | [Venn diagrams](https://generateme.github.io/cljplot2/reference.charts_shares_sets.html#venn-diagrams) · [example](https://generateme.github.io/cljplot2/use_cases.part_of_a_whole.html#two-and-three-sets) |
+
+**Networks and flows**
+
+| [<img src="img/gallery/network.png" width="180" alt="Network of Les Misérables characters appearing together">](https://generateme.github.io/cljplot2/use_cases.flow.html#node-colour-size-by-degree) | [<img src="img/gallery/chord.png" width="135" alt="Chord diagram of migration between world regions">](https://generateme.github.io/cljplot2/use_cases.flow.html#colours-gaps-order-and-weak-links) | [<img src="img/gallery/sankey.png" width="180" alt="Sankey diagram of UK energy flows in 2050">](https://generateme.github.io/cljplot2/use_cases.flow.html#sankey-diagram-node-and-link-colours) | [<img src="img/gallery/alluvial.png" width="180" alt="Alluvial diagram of Titanic passengers by class, sex, age and survival">](https://generateme.github.io/cljplot2/use_cases.flow.html#alluvial-diagram) |
+| :---: | :---: | :---: | :---: |
+| [Networks](https://generateme.github.io/cljplot2/reference.builders_graphs.html#networks) · [example](https://generateme.github.io/cljplot2/use_cases.flow.html#node-colour-size-by-degree) | [Chord diagrams](https://generateme.github.io/cljplot2/reference.builders_graphs.html#chord-diagrams) · [example](https://generateme.github.io/cljplot2/use_cases.flow.html#colours-gaps-order-and-weak-links) | [Sankey diagrams](https://generateme.github.io/cljplot2/reference.builders_graphs.html#sankey-diagrams) · [example](https://generateme.github.io/cljplot2/use_cases.flow.html#sankey-diagram-node-and-link-colours) | [Alluvial diagrams](https://generateme.github.io/cljplot2/reference.builders_graphs.html#alluvial-diagrams) · [example](https://generateme.github.io/cljplot2/use_cases.flow.html#alluvial-diagram) |
+
+**Trees and panels**
+
+| [<img src="img/gallery/dendrogram.png" width="135" alt="Circular dendrogram of cars in three coloured clusters">](https://generateme.github.io/cljplot2/use_cases.flow.html#from-clustering-coloured-clusters-circular) | [<img src="img/gallery/clustered-heatmap.png" width="180" alt="Heatmap of car measurements ordered by clustering, with dendrograms">](https://generateme.github.io/cljplot2/use_cases.flow.html#clustered-heatmap) | [<img src="img/gallery/edge-bundle.png" width="180" alt="Class imports of the flare library as bundled curves in a circle">](https://generateme.github.io/cljplot2/use_cases.flow.html#hierarchical-edge-bundling) | [<img src="img/gallery/facets.png" width="180" alt="Chick growth in a panel per diet, all other chicks in grey">](https://generateme.github.io/cljplot2/use_cases.evolution.html#small-multiples-with-the-others-greyed) |
+| :---: | :---: | :---: | :---: |
+| [Dendrograms](https://generateme.github.io/cljplot2/reference.builders_trees.html#dendrograms) · [example](https://generateme.github.io/cljplot2/use_cases.flow.html#from-clustering-coloured-clusters-circular) | [Clustered heatmaps](https://generateme.github.io/cljplot2/reference.builders_trees.html#clustered-heatmaps) · [example](https://generateme.github.io/cljplot2/use_cases.flow.html#clustered-heatmap) | [Edge bundles](https://generateme.github.io/cljplot2/reference.builders_trees.html#edge-bundles) · [example](https://generateme.github.io/cljplot2/use_cases.flow.html#hierarchical-edge-bundling) | [Facets](https://generateme.github.io/cljplot2/reference.facets_arrange.html#facet-panels) · [example](https://generateme.github.io/cljplot2/use_cases.evolution.html#small-multiples-with-the-others-greyed) |
+
+<!-- gallery:end -->
+
+The [reference](https://generateme.github.io/cljplot2/reference.intro.html) has more: waffle charts, UpSet plots, radar
+and horizon charts, bullet charts, arc diagrams, node-link trees, ...
+
 ## Documentation
 
 The book: <https://generateme.github.io/cljplot2/>.
@@ -93,6 +159,7 @@ Every public function has a docstring; namespaces: `cljplot2.core` (build, rende
 clojure -M:test     # tests
 clojure -M:check    # reflection and boxed-math warnings
 clojure -M:demo     # demo images to results/ (and the logo to img/)
+clojure -M:gallery  # the gallery above: img/gallery/ and its tables, from the notebooks
 clojure -M:clay     # the book into docs/
 ```
 

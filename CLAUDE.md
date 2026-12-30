@@ -16,7 +16,7 @@ Roadmap/Roadmap - Use Case Notebooks.md`; `04 Reference/` - the reference part o
 review rounds, their specs and implementation notes; `06 Reference Readability/` - option cards, concept headings
 and prose of the reference part; `07 Domains Titles Surface Colour/` - out-of-domain values, titles of every mapped
 dimension, the surface's colour dimension; `08 Recorded Bugs and Text Shapes/` - robustness, domains of multi-row
-marks, text shapes, layout fixes; `09 Field Antialiasing/` - the field's supersampled raster; `10 Partial Domains/` - partial chart ranges; `11 Formula Levels/` - formula values as levels; `12 Sampling Fixes/` - function cuts by refinement, field blends kept within their grid values; `13 Fonts and Titles/` - Lato, titles over the panels, formulas scaled to their font). Read them when a
+marks, text shapes, layout fixes; `09 Field Antialiasing/` - the field's supersampled raster; `10 Partial Domains/` - partial chart ranges; `11 Formula Levels/` - formula values as levels; `12 Sampling Fixes/` - function cuts by refinement, field blends kept within their grid values; `13 Fonts and Titles/` - Lato, titles over the panels, formulas scaled to their font; `14 README Gallery/` - the README's chart gallery). Read them when a
 decision's rationale is unclear.
 
 ## Commands
@@ -29,6 +29,7 @@ clojure -M:check      # loads every src namespace; must print no reflection / bo
 clojure -M:demo                       # every demo image -> results/<demo>/ (the logo demo -> img/)
 clojure -M:demo extras                # one demo
 clojure -M:demo extras/pp-t-500x450.png   # one image
+clojure -M:gallery                    # the README's gallery: img/gallery/ and its tables, from notebook plots
 clojure -M:clay                       # build the book into docs/ (wiped first); `clojure -M:clay serve [port]`
 clojure -T:build jar | install | deploy | clean   # target/ jar; ~/.m2 install; signed Clojars deploy (build.clj)
 ```
@@ -400,8 +401,12 @@ the theme: banned names, and one type family per name across all owners). One na
 - Datasets: `notebooks/data/` + `datasets.edn` (source, licence, via); load with `(nu/dataset :key)`. A test checks
   every dataset is rows of maps (JSON arrays of objects or CSV). Demos read the same files via `cljplot2.demo.data`.
 - Demos: `dev/cljplot2/demo/<name>.clj` each define `images` (`[[file-name plot options] …]`) and optionally
-  `output-dir`; register new demos in `cljplot2.demo/demos`. `img/` (logo, README example) is tracked;
+  `output-dir`; register new demos in `cljplot2.demo/demos`. `img/` (logo, README example, gallery) is tracked;
   `results/` (every demo image) is tracked too (since `a332745`).
+- README gallery: `cljplot2.readme-gallery/rows` (`dev/`) is the one list - per pick a book page and heading, a
+  reference section, a caption and an alt text. `clojure -M:gallery` redraws the notebooks' own plots into
+  `img/gallery/` and writes the README's tables between the `gallery` markers (never by hand); run it after a change of
+  the list or of a picked notebook plot. `readme-gallery-test` checks headings, files and tables, not pixels.
 
 ## Code conventions
 
