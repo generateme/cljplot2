@@ -17,7 +17,8 @@
 
 (def ^:private default-size "Drawn `[width height]` of a pick without a `:size`, pixels." [400 300])
 
-(def ^:private shown-height "Height of every image in the README, pixels; its width keeps the drawn proportions." 135)
+(def ^:private shown-height "Height of every image in the README, pixels; its width keeps the drawn proportions. Four
+  images 4:3 with GitHub's cell padding must fit its 823 px wide text, else GitHub shrinks them unevenly." 132)
 
 (def rows
   "The gallery's rows in README order: `[row-name picks]`. A pick is a map:
@@ -77,7 +78,7 @@
      {:file "complex" :title "Complex functions" :alt "Domain colouring of a complex rational function"
       :page "galleries.cljplot" :heading "a-complex-function" :reference "reference.data_fields#domain-colouring"}]]
    ["Many variables"
-    [{:file "pairs" :title "Scatter-plot matrix" :alt "Scatter-plot matrix of iris measurements by species"
+    [{:file "pairs" :title "Scatter-plot matrices" :alt "Scatter-plot matrix of iris measurements by species"
       :page "use_cases.correlation" :heading "scatter-plot-matrix-by-group" :size [600 450]
       :reference "reference.facets_arrange#scatter-plot-matrix"}
      {:file "correlogram" :title "Correlograms" :alt "Correlations of car measurements as ellipses and pies"
@@ -107,7 +108,7 @@
      {:file "sankey" :title "Sankey diagrams" :alt "Sankey diagram of UK energy flows in 2050"
       :page "use_cases.flow" :heading "sankey-diagram-node-and-link-colours"
       :reference "reference.builders_graphs#sankey-diagrams"}
-     {:file "alluvial" :title "Alluvial diagrams" :alt "Alluvial diagram of Titanic passengers by class, sex, age and survival"
+     {:file "alluvial" :title "Alluvial diagrams" :alt "Alluvial diagram of Titanic passengers and crew by class, sex, age and survival"
       :page "use_cases.flow" :heading "alluvial-diagram" :reference "reference.builders_graphs#alluvial-diagrams"}]]
    ["Trees and panels"
     [{:file "dendrogram" :title "Dendrograms" :alt "Circular dendrogram of cars in three coloured clusters"
@@ -131,19 +132,11 @@
 
 ;; ## Plots of the notebooks
 
-(defn page-sections
-  "The source of the book page `page` (`<folder>.<file>`, the notebook `notebooks/<folder>/<file>.clj`) cut at its headings:
-  `[anchor source]` each, the anchor as in the book; the part before the first heading has anchor `nil`."
-  [page]
-  (let [source (slurp (io/file "notebooks" (str (str/replace page "." "/") ".clj")))]
-    (map (fn [part] [(some->> (re-find #"\A;; #+ (.+)" part) second (#'nu/heading-anchor)) part])
-         (str/split source #"(?m)^(?=;; #+ )"))))
-
 (defn- page-plots
   "Evaluates the book page `page` without drawing: `{anchor [[plot options] ...]}` - the arguments of its
   `plot/render-image` calls under each heading, in order."
   [page]
-  (let [[[_ ns-source] & sections] (page-sections page)
+  (let [[[_ ns-source] & sections] (nu/page-sections page)
         page-ns (load-string (str ns-source "\n*ns*"))
         plots (atom {})]
     (doseq [[anchor source] sections]
@@ -176,9 +169,10 @@
             (image-path pick) (quot (* shown-height width) height) alt (page-link page heading))))
 
 (defn- caption-cell
+  "The caption of a pick in two lines: a longer one would widen its column and shrink the images of the others."
   [{:keys [title page heading reference]}]
   (let [[reference-page anchor] (str/split reference #"#")]
-    (format "[%s](%s) · [example](%s)" title (page-link reference-page anchor) (page-link page heading))))
+    (format "[%s](%s)<br>[example](%s)" title (page-link reference-page anchor) (page-link page heading))))
 
 (defn- row-table
   "A gallery row as Markdown: its name, then a table of the images over their captions."
@@ -217,4 +211,8 @@
 
 (defn -main []
   (try (println (count (render!)) "images in" image-dir)
-       (finally (shutdown-agents))))
+       (shutdown-agents)
+       (catch clojure.lang.ExceptionInfo e
+         (binding [*out* *err*] (println (ex-message e)))
+         (shutdown-agents)
+         (System/exit 1))))

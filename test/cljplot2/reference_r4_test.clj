@@ -71,7 +71,7 @@
       (is (= :style (:section (first (filter #(= [:shape] (:path %)) (describe/options c))))) (:kind c)))))
 
 (deftest shared-groups-test
-  (let [anchor #'notebook-utils/heading-anchor]
+  (let [anchor nu/heading-anchor]
     (testing "heading ids as Quarto makes them"
       (is (= "line-style" (anchor "Line style")))
       (is (= "d-frame" (anchor "3D frame")))

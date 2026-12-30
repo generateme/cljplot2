@@ -258,7 +258,7 @@
 
 ;; ### Fig 2.8 Stacked bars
 
-;; Titanic passengers by class, stacked by survival, a panel per age and sex.
+;; Titanic passengers and crew by class, stacked by survival, a panel per age and sex.
 
 (nu/source-note {:source "Lattice Fig 2.8" :url (figure-url 2 8) :dataset :titanic})
 

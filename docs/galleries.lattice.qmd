@@ -608,7 +608,7 @@ Source: [Lattice Fig 2.7](http://lmdvr.r-forge.r-project.org/figures/figures.htm
 
 ### Fig 2.8 Stacked bars
 
-Titanic passengers by class, stacked by survival, a panel per age and sex.
+Titanic passengers and crew by class, stacked by survival, a panel per age and sex.
 
 Source: [Lattice Fig 2.8](http://lmdvr.r-forge.r-project.org/figures/figures.html?chapter=02;figure=02_08;theme=stdColor;code=right). Data: Titanic passengers and crew by class, sex, age and survival, R datasets package `Titanic` (Dawson 1995); licence: Part of R (GPL-2 | GPL-3).
 

@@ -1269,13 +1269,10 @@
   notebook `notebooks/<dir>/<file>.clj`) - on the Types page also its generated type sections - `nil` for no such
   notebook."
   [page]
-  (let [[_ dir file] (re-matches #"(reference|use_cases|galleries)\.(.+)" page)
-        f (io/file "notebooks" dir (str file ".clj"))
-        anchor #'notebook-utils/heading-anchor]
-    (when (.exists f)
-      (into (set (map #(anchor (second %)) (re-seq #"(?m)^;; #+ (.+)$" (slurp f))))
-            (when (= "reference.types" page)
-              (map #(anchor (:cljplot2/type-name (malli/type-properties %))) (vals describe/documented-types)))))))
+  (when-let [sections (notebook-utils/page-sections page)]
+    (into (set (keep first sections))
+          (when (= "reference.types" page)
+            (map #(notebook-utils/heading-anchor (:cljplot2/type-name (malli/type-properties %))) (vals describe/documented-types))))))
 
 (defn- broken-links
   "`[page anchor]` of the links in `text` into the book's reference, use case and gallery pages that don't resolve: a page that doesn't

@@ -249,7 +249,7 @@
 (nu/shared-groups (describe/options #'plot/alluvial))
 
 ;; These options set the strands' opacity, the strata's width and gaps, and the names under the columns. The plot
-;; below draws Titanic passengers by class, sex, age and survival, coloured by class:
+;; below draws Titanic passengers and crew by class, sex, age and survival, coloured by class:
 
 (nu/option-cards '(plot/alluvial rows) (describe/own-rows (describe/options #'plot/alluvial)))
 

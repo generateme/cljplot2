@@ -2292,7 +2292,7 @@
 
 ;; ### Candlestick Chart
 
-;; Daily open, high, low and close of a stock in June 2009 - green when it closed above the open.
+;; Daily open, high, low and close of a stock in June and July 2009 - green when it closed above the open.
 
 (nu/source-note {:source "Vega-Lite - Candlestick Chart" :url (vl-url "layer_candlestick") :dataset :ohlc})
 

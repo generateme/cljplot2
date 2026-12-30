@@ -277,7 +277,7 @@
                       :when g
                       page pages]
                 (is (str/includes? (slurp (str "notebooks/reference/" page ".clj"))
-                                   (str "reference.shared_options.html#" (#'notebook-utils/heading-anchor (:title (describe/fragments g)))))
+                                   (str "reference.shared_options.html#" (notebook-utils/heading-anchor (:title (describe/fragments g)))))
                     (str page " links the " g " cards in place of its " section " cards")))))
           (doseq [section (map :section option-calls)]
             (is (<= (count (filter #(= section (:section %)) rows)) max-card-group-rows) section)))))))

@@ -3,7 +3,8 @@
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
-            [cljplot2.readme-gallery :as gallery]))
+            [cljplot2.readme-gallery :as gallery]
+            [notebook-utils :as nu]))
 
 (set! *warn-on-reflection* true)
 
@@ -26,7 +27,7 @@
 
 (deftest picks-test
   (testing "every pick's heading exists in its notebook"
-    (let [anchors (memoize #(set (map first (gallery/page-sections %))))]
+    (let [anchors (memoize #(set (map first (nu/page-sections %))))]
       (is (= [] (vec (remove #(contains? (anchors (:page %)) (:heading %)) gallery/picks))))))
   (testing "file names and alt texts are given and differ"
     (doseq [k [:file :alt]]

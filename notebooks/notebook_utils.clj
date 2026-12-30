@@ -225,7 +225,7 @@
   "The book page of the Shared options chapter (Clay names a page by its notebook namespace)."
   "reference.shared_options.html")
 
-(defn- heading-anchor
+(defn heading-anchor
   "The id Quarto (pandoc) gives a heading of text `title`: lowercase, characters other than letters, digits, `_`, `-`,
   `.` and spaces removed, spaces as `-`, everything before the first letter dropped (`\"3D view\"` -> `d-view`)."
   [title]
@@ -233,6 +233,16 @@
       (str/replace #"[^\p{L}\p{N}_\-. ]" "")
       (str/replace #"\s+" "-")
       (str/replace #"^[^\p{L}]+" "")))
+
+(defn page-sections
+  "The source of the book page `page` (`<folder>.<file>`, the notebook `notebooks/<folder>/<file>.clj`) cut at its headings:
+  `[anchor source]` each, the anchor ([[heading-anchor]]) as in the book; the part before the first heading has anchor
+  `nil`. Returns `nil` for no such notebook."
+  [page]
+  (let [notebook (io/file "notebooks" (str (str/replace page "." "/") ".clj"))]
+    (when (.exists notebook)
+      (map (fn [part] [(some->> (re-find #"\A;; #+ (.+)" part) second heading-anchor) part])
+           (str/split (slurp notebook) #"(?m)^(?=;; #+ )")))))
 
 (def ^:private function-pages
   "Namespace of a data function owning a shared group (`:owner` in `cljplot2.describe/fragments`) -> the book page of
